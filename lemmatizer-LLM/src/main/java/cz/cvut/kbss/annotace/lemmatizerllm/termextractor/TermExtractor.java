@@ -7,12 +7,13 @@ import cz.cvut.kbss.textanalysis.termextractor.model.TermExtractorResult;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 public class TermExtractor implements TermExtractorApi {
 
     @Override
-    public TermExtractorResult process(List<Paragraph> paragraphs, List<Term> terms) {
+    public TermExtractorResult process(List<Paragraph> paragraphs, Set<Term> terms, String lang) {
         return null;
     }
 
