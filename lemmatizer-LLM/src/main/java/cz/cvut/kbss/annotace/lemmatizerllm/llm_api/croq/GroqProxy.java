@@ -32,7 +32,7 @@ public class GroqProxy implements ProxyInterface {
 
         for (int attempt = 0; attempt <= MAX_RETRIES; ++attempt) {
             try {
-                return this.groqClient.send(prompt, maxTokens);
+                return this.groqClient.send(prompt, currentMaxTokens);
             }
             catch (TruncatedResponseException e) {
                 if (attempt >= MAX_RETRIES) {
@@ -42,14 +42,35 @@ public class GroqProxy implements ProxyInterface {
                 }
                 currentMaxTokens = Math.min(4096,
                         (int) Math.ceil(currentMaxTokens * RETRY_TOKEN_MULTIPLIER));
-                if (attempt > MAX_RETRIES - 2) {
+                if (attempt > MAX_RETRIES - 3) {
                     currentMaxTokens = 4096;
                 }
 
                 System.out.println("Truncated response (finish_reason=length), retrying with max_tokens="
                         + currentMaxTokens);
             }
+            catch (IllegalStateException e) {
+                e.printStackTrace();
+                System.out.println("prompt IllegalStateException: " + prompt);
+                if (attempt >= MAX_RETRIES) {
+                    throw new RuntimeException("Error sending request: " + e.getMessage()
+                            + " (gave up after %d retries, last max_tokens=%d)"
+                            .formatted(attempt, currentMaxTokens), e);
+                }
+                if (e.getMessage().contains("Empty content in response")) {
+                    currentMaxTokens = Math.min(4096,
+                            (int) Math.ceil(currentMaxTokens * RETRY_TOKEN_MULTIPLIER));
+                    if (attempt > MAX_RETRIES - 3) {
+                        currentMaxTokens = 8000;
+                    }
+                }
+                else  {
+                    ++attempt;
+                }
+            }
             catch (RuntimeException e) {
+                e.printStackTrace();
+                System.out.println(prompt);
                 if (attempt >= MAX_RETRIES) {
                     throw new RuntimeException("Error sending request: " + e.getMessage()
                             + " (gave up after %d retries, last max_tokens=%d)"

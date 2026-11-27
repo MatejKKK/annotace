@@ -160,7 +160,7 @@ class MultiParamProviders {
                         
                         
                         CCC
-                        """, 3, 2, 56),
+                        """, 3, 2, 63),
                 arguments("""
                         AAA
                         
@@ -171,7 +171,7 @@ class MultiParamProviders {
                         
                         
                         CCC
-                        """, 3, 1, 58),
+                        """, 3, 1, 64),
                 arguments("""
                         AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
                         
@@ -253,22 +253,24 @@ class MultiParamProviders {
                 // --- paragraphs ---
                 arguments("short paragraphs end up in one paragraph chunk and in one sentence chunk",
                         paragraphs("Short one.", "Other short.", "Third one."), ALL_KEPT, 100, 100, 1, 1),
-                // The merge mark counts towards the paragraph limit (2 * 45 = 90): 37 + 16 + 37 fits, 40 + 16 + 40 does not
-                // (it would fit with the 4-character paragraph break the mark replaced).
+                // The merge separator counts towards the paragraph limit. Two paragraphs: 2 * 45 * 0.9^2 = 72.9, so
+                // 27 + 18 + 27 = 72 fits and 28 + 18 + 27 = 73 does not (it would fit with the 4-character
+                // paragraph break the mark replaced).
                 arguments("paragraphs merge when they fit together with the merge mark exactly",
-                        paragraphs("a".repeat(37), "b".repeat(37)), ALL_KEPT, 45, 100, 1, 1),
+                        paragraphs("a".repeat(27), "b".repeat(27)), ALL_KEPT, 45, 100, 1, 1),
                 arguments("paragraphs stay apart when the merge mark makes them one character too long",
-                        paragraphs("a".repeat(38), "b".repeat(37)), ALL_KEPT, 45, 100, 2, 2),
-                // After merging there is no paragraph break left, so the two paragraphs form one stretch of label
-                // and the join (no space after the dot) is not a sentence boundary: they become ONE sentence.
-                arguments("the join of two merged paragraphs does not split sentences, even when they end with a dot",
-                        paragraphs("Alpha one is here.", "Beta two is here."), ALL_KEPT, 100, 100, 1, 1),
-                arguments("the glued sentence of a merged pair may exceed the sentence limit",
+                        paragraphs("a".repeat(28), "b".repeat(27)), ALL_KEPT, 45, 100, 2, 2),
+                // The mark is a separate word, so after a terminator the next sentence starts with it. Without a
+                // terminator the two paragraphs form ONE sentence, which is never split.
+                arguments("a merged pair can be separated again where the first paragraph ends a sentence",
+                        paragraphs("The first paragraph is a sentence of some length.",
+                                "The second paragraph is a sentence of some length."), ALL_KEPT, 100, 60, 1, 2),
+                arguments("merged paragraphs without a terminator form one sentence, which may exceed the sentence limit",
                         paragraphs("a".repeat(24), "b".repeat(24)), ALL_KEPT, 100, 60, 1, 1),
                 arguments("paragraph limit keeps long paragraphs apart",
                         paragraphs(ninetyChars, ninetyChars, ninetyChars), ALL_KEPT, 50, 100, 3, 3),
-                arguments("paragraph limit allows a pair, whose join glues two sentences into a longer one",
-                        paragraphs(ninetyChars, ninetyChars, ninetyChars), ALL_KEPT, 100, 100, 2, 4),
+                arguments("paragraph limit allows a pair, which the sentence limit cuts into more chunks",
+                        paragraphs(ninetyChars, ninetyChars, ninetyChars), ALL_KEPT, 130, 100, 2, 4),
                 arguments("an oversized paragraph is split by sentences, its neighbour is not touched",
                         paragraphs(longParagraph, "Short tail paragraph."), ALL_KEPT, 60, 80, 2, 5),
                 arguments("tiny limits: nothing is merged, nothing is lost",
@@ -287,12 +289,13 @@ class MultiParamProviders {
                                 + " and is long enough to matter." + BREAK + "Second paragraph (with a note) ends here.",
                         "The book describes the city. Next sentence follows here and is long enough to matter."
                                 + BREAK + "Second paragraph ends here.",
-                        100, 80, 1, 2),
+                        120, 80, 1, 3),
 
                 // --- realistic label ---
-                // 126 + 82 + 76 characters + 2 marks = 316 > 300: the first paragraph stays alone, the other two merge.
+                // All three: 124 + 81 + 76 characters + 2 separators = 317 > 300 * 0.9^3 = 218.7. The last two: 175 <= 300 * 0.9^2 = 243,
+                // so the first paragraph stays alone and the other two merge.
                 arguments("Czech label with an abbreviation and three paragraphs",
-                        czech, ALL_KEPT, 150, 120, 2, 5)
+                        czech, ALL_KEPT, 150, 120, 2, 4)
         );
     }
 

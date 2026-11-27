@@ -1,24 +1,30 @@
 package cz.cvut.kbss.annotace.lemmatizerllm.llm_api;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.TruncatedResponseException;
 import lombok.Setter;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-public abstract class BaseLLMClient implements LLMClient {
+/**
+ * @param <T> DTO of the request body sent to the particular provider.
+ */
+public abstract class BaseLLMClient<T> implements LLMClient {
     protected final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(60))
             .build();
 
     protected final ObjectMapper objectMapper = new ObjectMapper()
-            .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     private final String[] apiKey;
     private int currentIndex = 0;
@@ -27,12 +33,19 @@ public abstract class BaseLLMClient implements LLMClient {
     @Setter
     protected String model;
 
-    public BaseLLMClient(String[] apiKey) {
-        this.apiKey = apiKey;
+    /** For providers that require API keys. */
+    protected BaseLLMClient(String[] apiKey) {
         if (apiKey == null || apiKey.length == 0) {
             throw new IllegalArgumentException("API key is required");
         }
+        this.apiKey = apiKey;
         this.maxIndex = apiKey.length - 1;
+    }
+
+    /** For providers without authentication (local models). */
+    protected BaseLLMClient() {
+        this.apiKey = new String[0];
+        this.maxIndex = -1;
     }
 
     private static final int MAX_TRUNCATION_RETRIES = 3;
@@ -49,24 +62,61 @@ public abstract class BaseLLMClient implements LLMClient {
         }
 
         try {
-            HttpRequest request = buildRequest(prompt, maxTokens);
+            return execute(buildRequest(prompt, maxTokens));
+        }
+        catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    // ---- request building ----
+
+    protected final HttpRequest buildRequest(String prompt, int maxTokens) throws JsonProcessingException {
+        return toHttpRequest(buildBody(prompt, maxTokens));
+    }
+
+    /** Serializes the DTO and wraps it in a POST request. Usable for memory-based calls too. */
+    protected final HttpRequest toHttpRequest(T body) throws JsonProcessingException {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(endpoint())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)));
+        Duration timeout = requestTimeout();
+        if (timeout != null) {
+            builder.timeout(timeout);
+        }
+        customizeRequest(builder);
+        return builder.build();
+    }
+
+    /** Sends the request, checks the status and extracts the answer. */
+    protected final String execute(HttpRequest request) {
+        try {
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() != 200) {
                 throw new RuntimeException("API error: status=%d, body=%s".formatted(
                         response.statusCode(), response.body()));
             }
-
-            final String result;
-            result = extractAnswer(response.body()).trim();
-            return result;
+            return extractAnswer(response.body()).trim();
         }
         catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
         }
     }
 
+    /** Maximum time to wait for the response, null = no limit. */
+    protected Duration requestTimeout() {
+        return null;
+    }
+
+    /** Hook for provider-specific headers (authentication etc.). */
+    protected void customizeRequest(HttpRequest.Builder builder) {
+    }
+
     protected String getApiKey() {
+        if (apiKey.length == 0) {
+            throw new IllegalStateException("This client has no API key");
+        }
         final String currentApiKey = apiKey[currentIndex];
         ++currentIndex;
         if (currentIndex > maxIndex) {
@@ -79,6 +129,9 @@ public abstract class BaseLLMClient implements LLMClient {
         return apiKey;
     }
 
-    protected abstract HttpRequest buildRequest(String prompt, int maxTokens) throws JsonProcessingException;
+    protected abstract URI endpoint();
+
+    protected abstract T buildBody(String prompt, int maxTokens);
+
     protected abstract String extractAnswer(String jsonResponse) throws JsonProcessingException;
 }

@@ -39,22 +39,32 @@ class Helper {
         assertEquals(originalParagraphCount - paragraphChunks.length, count(String.join("", paragraphChunks), PARAGRAPH_MERGE_MARK),
                 description + ": number of merge marks");
         for (final String chunk : paragraphChunks) {
-            assertFalse(chunk.endsWith(PARAGRAPH_MERGE_MARK), description + ": a merge mark may not end a chunk: " + chunk);
+            assertFalse(chunk.strip().startsWith(PARAGRAPH_MERGE_MARK), description + ": a merge mark may not start a chunk: " + chunk);
+            assertFalse(chunk.strip().endsWith(PARAGRAPH_MERGE_MARK), description + ": a merge mark may not end a chunk: " + chunk);
         }
     }
 
     /**
-     * Inside a merged paragraph the original paragraphs are separated by PARAGRAPH_MERGE_MARK (and only
-     * there). So cutting every chunk at the mark must give back exactly the original paragraphs, each once
+     * Inside a merged paragraph the original paragraphs are separated by PARAGRAPH_MERGE_SEPARATOR (and only
+     * there). So cutting every chunk at the separator must give back exactly the original paragraphs, each once
      * and in the original order: nothing lost, nothing duplicated, no mark left over.
      */
     static void assertParagraphChunksAreTheOriginalParagraphs(
             String[] paragraphChunks, List<String> originalParagraphs, String description) {
         final List<String> restored = Arrays.stream(paragraphChunks)
-                .flatMap(chunk -> Arrays.stream(chunk.split(Pattern.quote(PARAGRAPH_MERGE_MARK), -1)))
+                .flatMap(chunk -> Arrays.stream(chunk.split(Pattern.quote(PARAGRAPH_MERGE_SEPARATOR), -1)))
                 .toList();
 
-        assertEquals(originalParagraphs, restored, description + ": paragraph chunks cut at PARAGRAPH_MERGE_MARK");
+        assertEquals(originalParagraphs, restored, description + ": paragraph chunks cut at PARAGRAPH_MERGE_SEPARATOR");
+    }
+
+    /** The mark may never be glued to a neighbouring word or punctuation. */
+    static void assertMergeMarksAreSeparateWords(Collection<String> chunks, String description) {
+        for (final String chunk : chunks) {
+            final long separateWords = Arrays.stream(chunk.split("\\s+")).filter(PARAGRAPH_MERGE_MARK::equals).count();
+            assertEquals(count(chunk, PARAGRAPH_MERGE_MARK), separateWords,
+                    description + ": a merge mark is not a separate word: " + chunk);
+        }
     }
 
     static int count(String text, String part) {
@@ -106,14 +116,14 @@ class Helper {
     }
 
     /**
-     * A chunk made of n whole paragraphs (joined by PARAGRAPH_MERGE_MARK) must fit into
-     * limit * 0.9^(n-1). A chunk of a single paragraph, or of sentences of a single paragraph, must fit into
-     * limit, except when it is one untouched unit (a sentence or a paragraph that is longer on its own).
+     * A paragraph chunk made of n >= 2 paragraphs (joined by PARAGRAPH_MERGE_MARK) must fit into
+     * limit * 0.9^n. A chunk of a single paragraph must fit into limit, except when it is one untouched
+     * paragraph that is longer on its own.
      */
     static void assertLimitRespected(String[] chunks, Collection<String> units, int limit, String description) {
         for (final String chunk : chunks) {
             final int joins = count(withoutOuterMergeMarks(chunk), PARAGRAPH_MERGE_MARK);
-            final double allowed = limit * Math.pow(PARAGRAPH_MERGE_DECAY, joins);
+            final double allowed = limit * Math.pow(PARAGRAPH_MERGE_DECAY, joins == 0 ? 0 : joins + 1);
 
             assertTrue(chunk.length() <= allowed || (joins == 0 && units.contains(chunk)),
                     description + ": chunk of " + (joins + 1) + " paragraph(s) is longer than " + allowed
@@ -121,14 +131,26 @@ class Helper {
         }
     }
 
+    /**
+     * Sentences are merged without any decay, no matter how many merge marks a chunk contains: it must
+     * fit into limit, except when it is one untouched sentence that is longer on its own.
+     */
+    static void assertSentenceLimitRespected(String[] chunks, Collection<String> sentences, int limit, String description) {
+        for (final String chunk : chunks) {
+            assertTrue(chunk.length() <= limit || sentences.contains(chunk),
+                    description + ": chunk is longer than " + limit + " and is not a single sentence: "
+                            + chunk.replace(PARAGRAPH_MERGE_MARK, "<MERGE>").replace("\n", "↵"));
+        }
+    }
+
     /** A mark at the edge of a chunk only closes (or opens) a paragraph, it does not join two of them. */
     static String withoutOuterMergeMarks(String chunk) {
         String result = chunk;
-        while (result.startsWith(PARAGRAPH_MERGE_MARK)) {
-            result = result.substring(PARAGRAPH_MERGE_MARK.length());
+        while (result.startsWith(PARAGRAPH_MERGE_SEPARATOR)) {
+            result = result.substring(PARAGRAPH_MERGE_SEPARATOR.length());
         }
-        while (result.endsWith(PARAGRAPH_MERGE_MARK)) {
-            result = result.substring(0, result.length() - PARAGRAPH_MERGE_MARK.length());
+        while (result.endsWith(PARAGRAPH_MERGE_SEPARATOR)) {
+            result = result.substring(0, result.length() - PARAGRAPH_MERGE_SEPARATOR.length());
         }
         return result;
     }

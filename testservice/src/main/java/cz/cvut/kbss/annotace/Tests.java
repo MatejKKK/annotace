@@ -75,6 +75,12 @@ public class Tests {
             double successRate,
             int basePositionTolerance
     ) {
+        System.out.println("Reconstructed text: ");
+        result.getResult().forEach(l -> {
+            l.forEach(it -> System.out.print(it.getLemma() + it.getTrailingSpaces()));
+            System.out.println();
+        });
+
         if (successRate <= 0. || successRate > 100.)
             throw new IllegalArgumentException("Percentage has to be between 0 and 100.");
         if (basePositionTolerance < 0)

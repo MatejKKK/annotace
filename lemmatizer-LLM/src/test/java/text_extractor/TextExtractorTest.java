@@ -74,14 +74,14 @@ public class TextExtractorTest {
 
         assertTrue(
                 result.stream().map(String::length).mapToInt(i -> i).sum() <=
-                Arrays.stream(mergedParagraphs).map(String::length).mapToInt(i -> i).sum(),  //mergedParagraphs could have \n\n\n\n between single paragraphs
+                        Arrays.stream(mergedParagraphs).map(String::length).mapToInt(i -> i).sum(),  //mergedParagraphs could have \n\n\n\n between single paragraphs
                 "Merged paragraphs should have same number of letters as original paragraphs."
         );
 
         assertEquals(expectedMergedParagraphCount, mergedParagraphs.length, "Unexpected merged paragraphs count.");
     }
 
-    
+
     static Stream<Arguments> multiParamProviderSpaces() {
         return MultiParamProviders.multiParamProviderSpaces();
     }
@@ -92,13 +92,13 @@ public class TextExtractorTest {
         List<SingleLemmaResult> result = SimpleLemmaResultFactory.addSpacesToLemmas(input, paragraph);
 
         result.forEach(singleLemmaResult ->
-            assertTrue(expected.stream().anyMatch(e ->
-                    e.getToken().equals(singleLemmaResult.getToken()) &&
-                            e.getLeadingSpaces().equals(singleLemmaResult.getLeadingSpaces()) &&
-                            e.getTrailingSpaces().equals(singleLemmaResult.getTrailingSpaces())
+                assertTrue(expected.stream().anyMatch(e ->
+                        e.getToken().equals(singleLemmaResult.getToken()) &&
+                                e.getLeadingSpaces().equals(singleLemmaResult.getLeadingSpaces()) &&
+                                e.getTrailingSpaces().equals(singleLemmaResult.getTrailingSpaces())
 
-            ), "Token " + singleLemmaResult.getToken() + " should have match with " +
-                    singleLemmaResult.getLeadingSpaces().length() + " leading spaces and " + singleLemmaResult.getTrailingSpaces().length() + " trailing spaces.")
+                ), "Token " + singleLemmaResult.getToken() + " should have match with " +
+                        singleLemmaResult.getLeadingSpaces().length() + " leading spaces and " + singleLemmaResult.getTrailingSpaces().length() + " trailing spaces.")
         );
     }
 
@@ -127,7 +127,7 @@ public class TextExtractorTest {
             final List<String> sentences = extractSentences(paragraphChunk);
             final String[] sentenceChunks = mergeSentences(sentences, maxSentenceLength);
 
-            assertLimitRespected(sentenceChunks, sentences, maxSentenceLength, description);
+            assertSentenceLimitRespected(sentenceChunks, sentences, maxSentenceLength, description);
             allSentenceChunks.addAll(Arrays.asList(sentenceChunks));
         }
 
@@ -138,7 +138,9 @@ public class TextExtractorTest {
             assertFalse(chunk.contains(BREAK), description + ": a chunk never contains a paragraph break");
         }
 
-        // PARAGRAPH_MERGE_MARK is no paragraph or sentence boundary, so it stays inside the sentence chunks.
+        assertMergeMarksAreSeparateWords(Arrays.asList(paragraphChunks), description);
+        assertMergeMarksAreSeparateWords(allSentenceChunks, description);
+        // PARAGRAPH_MERGE_MARK is an ordinary word for the sentence extraction, so it stays in the sentence chunks.
         assertEquals(count(String.join("", paragraphChunks), PARAGRAPH_MERGE_MARK),
                 count(String.join("", allSentenceChunks), PARAGRAPH_MERGE_MARK),
                 description + ": PARAGRAPH_MERGE_MARK must survive the sentence extraction");

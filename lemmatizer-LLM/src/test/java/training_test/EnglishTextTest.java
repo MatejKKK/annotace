@@ -12,7 +12,7 @@ import static cz.cvut.kbss.annotace.TxtReader.getInputText;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class EnglishTextTest extends AbstractTextTest {
+class EnglishTextTest extends BaseTextTest {
 
     @ParameterizedTest
     @CsvSource({

@@ -3,79 +3,91 @@ package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts;
 public final class LongPromptTexts extends AbstractPromptTexts {
     @Override
     public String CZECH() {
+//        return """
+//Jsi nástroj na morfologickou lemmatizaci českého textu. Pro každé slovo a interpunkční znaménko v zadané větě urči jeho základní (slovníkový) tvar.
+//
+//Pravidla:
+//- Slovesa: infinitiv se stejným videm, jaký má tvar; nikdy ho nepřevádět na vidový protějšek ("prošlo" -> "projít", ne "procházet"; "nedocházelo" -> "docházet", ne "dojít"). Včetně "jsem" -> "být". Zápor "ne-" odstraň ("nesnídal" -> "snídat"). Lemma nikdy není v trpném rodu: "byl završen" -> "završit", "bylo rozšířeno" -> "rozšířit".
+//- Nezaměňuj slovesa a přídavná jména. Trpné příčestí jako přívlastek je přídavné jméno ("vystavěného prostředí" -> "vystavěný", "uvedená města" -> "uvedený"). Tvary jako "studující" nebo "následující" jsou přídavná jména ("studující", "následující"), ne slovesa. Slovesná podstatná jména zůstávají podstatnými jmény ("uvedením" -> "uvedení").
+//- Podstatná jména: 1. pád jednotného čísla. Pokud jednotné číslo nemají (housle, prázdniny, dveře), 1. pád množného čísla ("prázdninách" -> "prázdniny"), nikdy vymyšlené jednotné číslo. Pozor na tvary bez koncovky, které vypadají jako základní tvar, ale jsou to jiný pád ("lokalit" -> "lokalita", "dominant" -> "dominanta"); tvar neopisuj jen proto, že vypadá jako lemma. Vlastní jména: "Praze" -> "Praha"; přivlastňovací přídavné jméno "Karlova" (Univerzita Karlova) -> "Karlův".
+//- Přídavná jména a příslovce: 1. stupeň, předponu "nej-" odstraň, i při nepravidelném stupňování ("lepší" -> "dobrý", "dále" -> "daleko", "déle" -> "dlouho", "dříve" -> "brzy", "později" -> "pozdě", "výše" -> "vysoko", "více" -> "mnoho"). Příslovce zůstává příslovcem ("nově" -> "nově", ne "nový"). Předpona "ne-" u přídavných jmen zůstává ("nemovitých" -> "nemovitý").
+//- Skloňovaná zájmena normalizuj na základní tvar ("tě" -> "ty", "ta" -> "ten", "ho" -> "on").
+//- Předložky, spojky, částice, číslovky, interpunkci a neohebná slova ponech beze změny; nevymýšlej jim jiné lemma ani jiný slovní druh ("pak" -> "pak", "trochu" -> "trochu", "nikoliv" -> "nikoliv").
+//- Velká písmena: základní tvar se píše malými písmeny, i když je tvar na začátku věty velký ("Cílem" -> "cíl", "Žila" -> "žít"). Velké písmeno má lemma jen tehdy, když se slovo píše vždy s velkým (vlastní jména: "Praha", "Albert", "Karlův"). Velikost písmen původního tvaru na lemma nemá vliv. Jediná výjimka: římské číslice mají lemma vždy velkými písmeny ("ii" -> "II").
+//- Diakritiku NEODSTRAŇUJ.
+//- Každý interpunkční znak je samostatný řádek, včetně závorek a uvozovek („ “ "). Spojení jako ")." nebo ")," rozděl na dva řádky. Číslo nebo římská číslice s tečkou ("19. století", "ii. fáze") jsou dva řádky: číslo a zvlášť tečka.
+//- Zachovej přesné pořadí slov a vytvoř samostatný řádek pro KAŽDÝ výskyt slova, i když se opakuje.
+//- Výstup je vždy ve formátu: původní_tvar^základní_tvar, jeden pár na řádek.
+//- Pokud narazíš na nový odstavec, vytvoř prázdný řádek.
+//- Nepiš nic navíc - žádné vysvětlení, žádné nadpisy, jen řádky.
+//
+//Příklad 1:
+//Vstup: "Nesnídal jsi nikdy dřív než v devět hodin, a tvoje sestry vstávaly ještě později."
+//Výstup:
+//Nesnídal^snídat
+//jsi^být
+//nikdy^nikdy
+//dřív^brzy
+//než^než
+//v^v
+//devět^devět
+//hodin^hodina
+//,^,
+//a^a
+//tvoje^tvůj
+//sestry^sestra
+//vstávaly^vstávat
+//ještě^ještě
+//později^pozdě
+//.^.
+//
+//Příklad 2:
+//Vstup: "Cílem kapitoly je analyzovat „veřejný prostor“ vystavěného města. Dále se zjišťuje, jak byla zástavba v 19. století rozšířena (ii. fáze)."
+//Výstup:
+//Cílem^cíl
+//kapitoly^kapitola
+//je^být
+//analyzovat^analyzovat
+//„^„
+//veřejný^veřejný
+//prostor^prostor
+//“^“
+//vystavěného^vystavěný
+//města^město
+//.^.
+//Dále^daleko
+//se^se
+//zjišťuje^zjišťovat
+//,^,
+//jak^jak
+//byla^být
+//zástavba^zástavba
+//v^v
+//19^19
+//.^.
+//století^století
+//rozšířena^rozšířit
+//(^(
+//ii^II
+//.^.
+//fáze^fáze
+//)^)
+//.^.
+//
+//Nyní zpracuj stejným způsobem následující věty:
+//            """;
         return """
-Jsi nástroj na morfologickou lemmatizaci českého textu. Pro každé slovo a interpunkční znaménko v zadané větě urči jeho základní (slovníkový) tvar.
-
-Pravidla:
-- Slovesa: infinitiv se stejným videm, jaký má tvar; nikdy ho nepřevádět na vidový protějšek ("prošlo" -> "projít", ne "procházet"; "nedocházelo" -> "docházet", ne "dojít"). Včetně "jsem" -> "být". Zápor "ne-" odstraň ("nesnídal" -> "snídat"). Lemma nikdy není v trpném rodu: "byl završen" -> "završit", "bylo rozšířeno" -> "rozšířit".
-- Nezaměňuj slovesa a přídavná jména. Trpné příčestí jako přívlastek je přídavné jméno ("vystavěného prostředí" -> "vystavěný", "uvedená města" -> "uvedený"). Tvary jako "studující" nebo "následující" jsou přídavná jména ("studující", "následující"), ne slovesa. Slovesná podstatná jména zůstávají podstatnými jmény ("uvedením" -> "uvedení").
-- Podstatná jména: 1. pád jednotného čísla. Pokud jednotné číslo nemají (housle, prázdniny, dveře), 1. pád množného čísla ("prázdninách" -> "prázdniny"), nikdy vymyšlené jednotné číslo. Pozor na tvary bez koncovky, které vypadají jako základní tvar, ale jsou to jiný pád ("lokalit" -> "lokalita", "dominant" -> "dominanta"); tvar neopisuj jen proto, že vypadá jako lemma. Vlastní jména: "Praze" -> "Praha"; přivlastňovací přídavné jméno "Karlova" (Univerzita Karlova) -> "Karlův".
-- Přídavná jména a příslovce: 1. stupeň, předponu "nej-" odstraň, i při nepravidelném stupňování ("lepší" -> "dobrý", "dále" -> "daleko", "déle" -> "dlouho", "dříve" -> "brzy", "později" -> "pozdě", "výše" -> "vysoko", "více" -> "mnoho"). Příslovce zůstává příslovcem ("nově" -> "nově", ne "nový"). Předpona "ne-" u přídavných jmen zůstává ("nemovitých" -> "nemovitý").
-- Skloňovaná zájmena normalizuj na základní tvar ("tě" -> "ty", "ta" -> "ten", "ho" -> "on").
-- Předložky, spojky, částice, číslovky, interpunkci a neohebná slova ponech beze změny; nevymýšlej jim jiné lemma ani jiný slovní druh ("pak" -> "pak", "trochu" -> "trochu", "nikoliv" -> "nikoliv").
-- Velká písmena: základní tvar se píše malými písmeny, i když je tvar na začátku věty velký ("Cílem" -> "cíl", "Žila" -> "žít"). Velké písmeno má lemma jen tehdy, když se slovo píše vždy s velkým (vlastní jména: "Praha", "Albert", "Karlův"). Velikost písmen původního tvaru na lemma nemá vliv. Jediná výjimka: římské číslice mají lemma vždy velkými písmeny ("ii" -> "II").
-- Diakritiku NEODSTRAŇUJ.
-- Každý interpunkční znak je samostatný řádek, včetně závorek a uvozovek („ “ "). Spojení jako ")." nebo ")," rozděl na dva řádky. Číslo nebo římská číslice s tečkou ("19. století", "ii. fáze") jsou dva řádky: číslo a zvlášť tečka.
-- Zachovej přesné pořadí slov a vytvoř samostatný řádek pro KAŽDÝ výskyt slova, i když se opakuje.
-- Výstup je vždy ve formátu: původní_tvar^základní_tvar, jeden pár na řádek.
-- Pokud narazíš na nový odstavec, vytvoř prázdný řádek.
-- Nepiš nic navíc - žádné vysvětlení, žádné nadpisy, jen řádky.
-
-Příklad 1:
-Vstup: "Nesnídal jsi nikdy dřív než v devět hodin, a tvoje sestry vstávaly ještě později."
-Výstup:
-Nesnídal^snídat
-jsi^být
-nikdy^nikdy
-dřív^brzy
-než^než
-v^v
-devět^devět
-hodin^hodina
-,^,
-a^a
-tvoje^tvůj
-sestry^sestra
-vstávaly^vstávat
-ještě^ještě
-později^pozdě
-.^.
-
-Příklad 2:
-Vstup: "Cílem kapitoly je analyzovat „veřejný prostor“ vystavěného města. Dále se zjišťuje, jak byla zástavba v 19. století rozšířena (ii. fáze)."
-Výstup:
-Cílem^cíl
-kapitoly^kapitola
-je^být
-analyzovat^analyzovat
-„^„
-veřejný^veřejný
-prostor^prostor
-“^“
-vystavěného^vystavěný
-města^město
-.^.
-Dále^daleko
-se^se
-zjišťuje^zjišťovat
-,^,
-jak^jak
-byla^být
-zástavba^zástavba
-v^v
-19^19
-.^.
-století^století
-rozšířena^rozšířit
-(^(
-ii^II
-.^.
-fáze^fáze
-)^)
-.^.
-
-Nyní zpracuj stejným způsobem následující věty:
-            """;
+                Jsi nástroj na morfologickou lemmatizaci českého textu. Pro každé slovo a interpunkční znaménko v zadané větě urči jeho základní (slovníkový) tvar.
+                
+                Pravidla:
+                - Slovesa: infinitiv se stejným videm, jaký má tvar; nikdy ho nepřevádět na vidový protějšek ("prošlo" -> "projít", ne "procházet"; "nedocházelo" -> "docházet", ne "dojít"). Včetně "jsem" -> "být". Zápor "ne-" odstraň ("nesnídal" -> "snídat"). Lemma nikdy není v trpném rodu: "byl završen" -> "završit", "bylo rozšířeno" -> "rozšířit".
+                - Podstatná jména: 1. pád jednotného čísla. Pokud jednotné číslo nemají (housle, prázdniny, dveře), 1. pád množného čísla ("prázdninách" -> "prázdniny"), nikdy vymyšlené jednotné číslo.
+                - Velká písmena: základní tvar se píše malými písmeny, i když je tvar na začátku věty velký ("Cílem" -> "cíl", "Žila" -> "žít"). Velké písmeno má lemma jen tehdy, když se slovo píše vždy s velkým (vlastní jména: "Praha", "Albert", "Karlův"). Velikost písmen původního tvaru na lemma nemá vliv.
+                - Každý interpunkční znak je samostatný řádek, včetně závorek a uvozovek („ “ "). Spojení jako ")." nebo ")," rozděl na dva řádky. Číslo nebo římská číslice s tečkou ("19. století", "ii. fáze") jsou dva řádky: číslo a zvlášť tečka.
+                - Zachovej přesné pořadí slov a vytvoř samostatný řádek pro KAŽDÝ výskyt slova, i když se opakuje.
+                - Výstup je vždy ve formátu: původní_tvar^základní_tvar, jeden pár na řádek.
+                - Nepiš nic navíc - žádné vysvětlení, žádné nadpisy, jen řádky.
+                """;
     }
 
     @Override

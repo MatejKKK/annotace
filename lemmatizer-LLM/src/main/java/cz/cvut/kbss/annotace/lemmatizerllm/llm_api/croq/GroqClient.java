@@ -14,7 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class GroqClient extends BaseLLMClient {
+public final class GroqClient extends BaseLLMClient<GroqRequest> {
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
     // openai/gpt-oss-20b and openai/gpt-oss-120b support "low" | "medium" | "high".
@@ -41,23 +41,29 @@ public final class GroqClient extends BaseLLMClient {
     // ---- one-shot, no memory (unchanged behaviour, used via inherited send()) ----
 
     @Override
-    protected HttpRequest buildRequest(String prompt, int maxTokens) throws JsonProcessingException {
-        return buildRequest(List.of(new GroqRequest.Message("user", prompt)), maxTokens);
+    protected URI endpoint() {
+        return URI.create(GROQ_URL);
     }
 
-    // ---- shared request builder for both one-shot and memory-based calls ----
+    @Override
+    protected GroqRequest buildBody(String prompt, int maxTokens) {
+        return body(List.of(new GroqRequest.Message("user", prompt)), maxTokens);
+    }
+
+    @Override
+    protected void customizeRequest(HttpRequest.Builder builder) {
+        builder.header("Authorization", "Bearer %s".formatted(getApiKey()));
+    }
+
+    // ---- shared by both one-shot and memory-based calls ----
+
+    private GroqRequest body(List<GroqRequest.Message> messages, int maxTokens) {
+        if (model.contains("120b")) { System.out.println("tokens: " + maxTokens); }
+        return new GroqRequest(model, messages, maxTokens, 0.0, reasoningEffort);
+    }
 
     private HttpRequest buildRequest(List<GroqRequest.Message> messages, int maxTokens) throws JsonProcessingException {
-        if (model.contains("120b")) { System.out.println("tokens: " + maxTokens); }
-        String jsonBody = objectMapper.writeValueAsString(
-                new GroqRequest(model, messages, maxTokens, 0.0, reasoningEffort)
-        );
-
-        return HttpRequest.newBuilder(URI.create(GROQ_URL))
-                .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer %s".formatted(getApiKey()))
-                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                .build();
+        return toHttpRequest(body(messages, maxTokens));
     }
 
     /**

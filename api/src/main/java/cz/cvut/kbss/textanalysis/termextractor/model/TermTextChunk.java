@@ -6,11 +6,11 @@ public record TermTextChunk(
 
     @Override
     public String getText() {
-        return term.text();
+        return term.getText();
     }
 
     @Override
     public long getId() {
-        return term.id();
+        return term.getId();
     }
 }

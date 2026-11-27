@@ -36,7 +36,7 @@ import org.springframework.web.client.RestClient;
 @Slf4j
 public class LemmatizerConfig {
 
-    @Value("morphodita-jni")
+    @Value("${annotace.lemmatizer:spark}")
     private String lemmatizer;
 
     @Bean

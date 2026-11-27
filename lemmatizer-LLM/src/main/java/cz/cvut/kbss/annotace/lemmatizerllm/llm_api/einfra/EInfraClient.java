@@ -38,7 +38,7 @@ import java.util.Map;
  *    raised; this client sets a 25-minute per-request timeout so a stuck call fails on
  *    our side first instead of silently hanging for half an hour.
  */
-public class EInfraClient extends BaseLLMClient {
+public class EInfraClient extends BaseLLMClient<EInfraRequest> {
     private static final String E_INFRA_URL = "https://llm.ai.e-infra.cz/v1/chat/completions";
     private static final Duration REQUEST_TIMEOUT = Duration.ofMinutes(25);
 
@@ -64,24 +64,34 @@ public class EInfraClient extends BaseLLMClient {
     // ---- one-shot, no memory (inherited send()) ----
 
     @Override
-    protected HttpRequest buildRequest(String prompt, int maxTokens) throws JsonProcessingException {
-        System.out.println(model + ": " + prompt);
-        return buildRequest(List.of(new EInfraRequest.Message("user", prompt)), maxTokens);
+    protected URI endpoint() {
+        return URI.create(E_INFRA_URL);
     }
 
-    // ---- shared request builder for both one-shot and memory-based calls ----
+    @Override
+    protected EInfraRequest buildBody(String prompt, int maxTokens) {
+        System.out.println(model + ": " + prompt);
+        return body(List.of(new EInfraRequest.Message("user", prompt)), maxTokens);
+    }
+
+    @Override
+    protected void customizeRequest(HttpRequest.Builder builder) {
+        builder.header("Authorization", "Bearer %s".formatted(getApiKey()));
+    }
+
+    @Override
+    protected Duration requestTimeout() {
+        return REQUEST_TIMEOUT;
+    }
+
+    // ---- shared by both one-shot and memory-based calls ----
+
+    private EInfraRequest body(List<EInfraRequest.Message> messages, int maxTokens) {
+        return new EInfraRequest(model, messages, maxTokens, 0.0, reasoningEffort);
+    }
 
     private HttpRequest buildRequest(List<EInfraRequest.Message> messages, int maxTokens) throws JsonProcessingException {
-        String jsonBody = objectMapper.writeValueAsString(
-                new EInfraRequest(model, messages, maxTokens, 0.0, reasoningEffort)
-        );
-
-        return HttpRequest.newBuilder(URI.create(E_INFRA_URL))
-                .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer %s".formatted(getApiKey()))
-                .timeout(REQUEST_TIMEOUT)
-                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                .build();
+        return toHttpRequest(body(messages, maxTokens));
     }
 
     // ---- stateful call: covers both "first" and "subsequent" turns ----
