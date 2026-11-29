@@ -6,12 +6,12 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Setter
+@Getter
 @AllArgsConstructor
-public class PromptGenerator {
+public class PromptService {
 
     private BasePromptTexts promptTexts;
 
-    @Getter
     private Language language;
 
     public String prompt(String paragraph) {

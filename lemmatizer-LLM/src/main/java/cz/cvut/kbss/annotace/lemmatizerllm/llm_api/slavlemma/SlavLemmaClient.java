@@ -17,7 +17,7 @@ public final class SlavLemmaClient extends BaseLLMClient<SlavLemmaRequest> {
 
     private final String lang;
 
-    /** @param lang "cs", "pl" or "ru" */
+    /** @param lang only "cs" is supported */
     public SlavLemmaClient(String lang) {
         this.lang = lang;
     }

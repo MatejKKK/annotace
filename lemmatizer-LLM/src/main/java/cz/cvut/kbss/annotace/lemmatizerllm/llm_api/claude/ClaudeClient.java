@@ -12,21 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client for Anthropic's Claude Messages API (api.anthropic.com/v1/messages).
- *
- * Differences from GroqClient/EInfraClient that shaped this implementation:
- *  - Truncation is signalled via the top-level `stop_reason` field ("max_tokens"),
- *    not a per-choice `finish_reason` like Groq/e-infra - ClaudeResponse now captures
- *    it, and extractAnswer throws TruncatedResponseException on it, so the same
- *    truncation-retry loop used elsewhere (see ClaudeLemmatizerProcessor) works unchanged.
- *  - No per-model key rotation override, unlike Groq/EInfra: this client still uses
- *    BaseLLMClient's single rotating key index shared across all models, since there
- *    was no need yet to track separate rotation state per Claude model (no observed
- *    per-model quota split the way Groq's free tier has for gpt-oss-20b vs 120b). Add
- *    a getApiKey() override here if that changes.
- *  - No reasoning_effort-equivalent is sent. Claude's "extended thinking" lives in a
- *    different request shape (a `thinking` object with a token budget, not a flat
- *    effort string) and isn't wired up here - add it to ClaudeRequest if needed.
+ * Client for Anthropic's Claude Messages API (<a href="api.anthropic.com/v1/messages">endpoint</a>).
  */
 public final class ClaudeClient extends BaseLLMClient<ClaudeRequest> {
     private static final String ENDPOINT_URL = "https://api.anthropic.com/v1/messages";
@@ -74,9 +60,6 @@ public final class ClaudeClient extends BaseLLMClient<ClaudeRequest> {
      * full accumulated context (rules/examples from the first turn included). On success
      * the answer is appended too, so the next call continues the same thread; a failed
      * call is rolled back so a retry with the same prompt doesn't duplicate it in history.
-     *
-     * There is intentionally no separate "first call" method - an empty history simply
-     * means this call seeds the conversation, a non-empty one means it's a follow-up.
      */
     public String sendWithMemory(String prompt, int maxTokens) {
         if (prompt == null || prompt.isBlank()) {

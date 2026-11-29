@@ -14,14 +14,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * TODO
+ */
 public final class GroqClient extends BaseLLMClient<GroqRequest> {
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
-    // openai/gpt-oss-20b and openai/gpt-oss-120b support "low" | "medium" | "high".
-    // Groq's default is "medium", which eats a large chunk of max_tokens on hidden
-    // reasoning before the model writes any actual output - "low" leaves much more
-    // room for the answer at the same token budget. reasoning_format isn't supported
-    // for gpt-oss models, so this is the only lever to reduce that overhead.
+    /**
+     * Supported is "low" | "medium" | "high".
+     * Groq's default is "medium", which eats a large chunk of max_tokens on hidden reasoning before the model writes any actual output.
+     */
     @Setter
     private String reasoningEffort = "low";
 
@@ -38,8 +40,6 @@ public final class GroqClient extends BaseLLMClient<GroqRequest> {
         this.models.put(model, 0);
     }
 
-    // ---- one-shot, no memory (unchanged behaviour, used via inherited send()) ----
-
     @Override
     protected URI endpoint() {
         return URI.create(GROQ_URL);
@@ -54,8 +54,6 @@ public final class GroqClient extends BaseLLMClient<GroqRequest> {
     protected void customizeRequest(HttpRequest.Builder builder) {
         builder.header("Authorization", "Bearer %s".formatted(getApiKey()));
     }
-
-    // ---- shared by both one-shot and memory-based calls ----
 
     private GroqRequest body(List<GroqRequest.Message> messages, int maxTokens) {
         if (model.contains("120b")) { System.out.println("tokens: " + maxTokens); }
@@ -73,9 +71,6 @@ public final class GroqClient extends BaseLLMClient<GroqRequest> {
      * from the first turn. On success the answer is appended too, so the next call
      * continues the same thread; a failed call is rolled back so a retry with the same
      * prompt doesn't duplicate it in history.
-     *
-     * There is intentionally no separate "first call" method - an empty history simply
-     * means this call seeds the conversation, a non-empty one means it's a follow-up.
      */
     public String sendWithMemory(String prompt, int maxTokens) {
         if (prompt == null || prompt.isBlank()) {

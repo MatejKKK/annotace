@@ -3,7 +3,7 @@ package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts;
 import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
-public final class PromptTextsWithSummary extends BasePromptTexts {
+public final class PromptTextsWithSummary implements BasePromptTexts {
 
     private final String contentSummary;
 

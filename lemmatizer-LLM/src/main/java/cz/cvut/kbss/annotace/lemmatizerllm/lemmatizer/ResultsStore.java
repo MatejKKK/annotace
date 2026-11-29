@@ -5,7 +5,7 @@ import cz.cvut.kbss.textanalysis.lemmatizer.model.SingleLemmaResult;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ResultsStore {
+public final class ResultsStore {
 
     private static final List<List<SingleLemmaResult>> store = new ArrayList<>();
 

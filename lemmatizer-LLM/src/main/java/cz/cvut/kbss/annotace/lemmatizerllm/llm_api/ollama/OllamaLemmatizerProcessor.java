@@ -4,7 +4,7 @@ import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.TruncatedResponseException;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptTexts;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptGenerator;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptService;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseLocalLemmatizerProcessor;
 import cz.cvut.kbss.textanalysis.lemmatizer.model.SingleLemmaResult;
 
@@ -18,6 +18,9 @@ import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextExtractor.*;
 import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextPreprocessor.removeBorderSpacesFromText;
 import static java.util.Arrays.stream;
 
+/**
+ * Client for a local model served by Ollama (POST /api/chat). No API key needed.
+ */
 public class OllamaLemmatizerProcessor extends BaseLocalLemmatizerProcessor {
     private static final String OLLAMA_URL = "http://localhost:11434";
     private final String PASS_MODEL;
@@ -27,8 +30,8 @@ public class OllamaLemmatizerProcessor extends BaseLocalLemmatizerProcessor {
 
     private final OllamaClient ollamaClient;
 
-    public OllamaLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
-        super(conf, lemmaResultFactory, promptGenerator);
+    public OllamaLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService) {
+        super(conf, lemmaResultFactory, promptService);
         this.PASS_MODEL = switch (conf.api()) {
             case LOCAL_OLLAMA_QWEN_3_5_9B -> "qwen3.5:9b";
             default -> throw new IllegalArgumentException("Not supported yet");
@@ -36,8 +39,8 @@ public class OllamaLemmatizerProcessor extends BaseLocalLemmatizerProcessor {
         this.ollamaClient = new OllamaClient(OLLAMA_URL, PASS_MODEL, CONTEXT_SIZE, false);
     }
 
-    public OllamaLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator, int index) {
-        super(conf, lemmaResultFactory, promptGenerator, index);
+    public OllamaLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService, int index) {
+        super(conf, lemmaResultFactory, promptService, index);
         this.PASS_MODEL = switch (conf.api()) {
             case LOCAL_OLLAMA_QWEN_3_5_9B -> "qwen3.5:9b";
             default -> throw new IllegalArgumentException("Not supported yet");
@@ -54,7 +57,7 @@ public class OllamaLemmatizerProcessor extends BaseLocalLemmatizerProcessor {
         )).map(it -> it + PARAGRAPH_MERGE_MARK).toArray(String[]::new);
 
         for (final String paragraph : paragraphs) {
-            promptGenerator.setPromptTexts(new PromptTexts());
+            promptService.setPromptTexts(new PromptTexts());
             ollamaClient.setModel(PASS_MODEL);
             lemmaResultFactory.setParagraph(paragraph);
             final List<String> paragraphResults = new ArrayList<>();
@@ -62,7 +65,7 @@ public class OllamaLemmatizerProcessor extends BaseLocalLemmatizerProcessor {
             try (final ExecutorService executor = Executors.newFixedThreadPool(PARALLEL_REQUESTS)) {
                 final List<CompletableFuture<String>> responses = new ArrayList<>();
                 for (final String sentence : mergeSentences(extractSentences(paragraph), conf.maxSentenceLength())) {
-                    final String prompt = promptGenerator.prompt(sentence);
+                    final String prompt = promptService.prompt(sentence);
                     final int maxTokens = getMaxTokens(sentence.length());
                     responses.add(CompletableFuture.supplyAsync(() -> send(prompt, maxTokens), executor));
                 }
@@ -113,7 +116,7 @@ public class OllamaLemmatizerProcessor extends BaseLocalLemmatizerProcessor {
     }
 
     private List<List<SingleLemmaResult>> processParagraph(List<String> paragraphResults, String paragraph) {
-        final String prompt = promptGenerator.prompt(stringParser.wordResultObserver(paragraphResults), paragraph);
+        final String prompt = promptService.prompt(stringParser.wordResultObserver(paragraphResults), paragraph);
         final String response = send(prompt, getMaxTokens(paragraph.length()));
         return responseLemmaParser(response);
     }

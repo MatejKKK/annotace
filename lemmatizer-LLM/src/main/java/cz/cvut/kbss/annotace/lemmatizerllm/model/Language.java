@@ -2,6 +2,9 @@ package cz.cvut.kbss.annotace.lemmatizerllm.model;
 
 import lombok.Getter;
 
+/**
+ * @see cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.SupportedLanguagesService
+ */
 public enum Language {
     CS("cs"),
     EN("en"),

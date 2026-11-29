@@ -14,9 +14,7 @@ import java.util.List;
  * Not thread-safe because of the conversation history.
  */
 public final class OllamaClient extends BaseLLMClient<OllamaRequest> {
-    private static final String DEFAULT_BASE_URL = "http://localhost:11434";
     private static final String DEFAULT_MODEL = "gemma4:12b";
-    private static final int DEFAULT_NUM_CTX = 8192;
 
     private final URI endpoint;
     private final int numCtx;
@@ -24,12 +22,8 @@ public final class OllamaClient extends BaseLLMClient<OllamaRequest> {
 
     private final List<OllamaRequest.Message> conversationHistory = new ArrayList<>();
 
-    public OllamaClient(String model) {
-        this(DEFAULT_BASE_URL, model, DEFAULT_NUM_CTX, false);
-    }
-
     /**
-     * @param baseUrl e.g. http://localhost:11434
+     * @param baseUrl e.g. <a href="http://localhost:8080">localhost</a>
      * @param model   name as shown by {@code ollama list}
      * @param numCtx  context window in tokens (prompt + answer)
      * @param think   false/true, "low"/"medium"/"high" for gpt-oss, or null

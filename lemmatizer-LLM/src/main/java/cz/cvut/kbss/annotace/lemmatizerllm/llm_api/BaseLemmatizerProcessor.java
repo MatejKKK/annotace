@@ -4,7 +4,7 @@ import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.LockedServiceException;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.ResultsStore;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptGenerator;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptService;
 import cz.cvut.kbss.annotace.lemmatizerllm.text_service.StringParser;
 import cz.cvut.kbss.textanalysis.lemmatizer.model.SingleLemmaResult;
 import lombok.Setter;
@@ -18,6 +18,8 @@ import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextExtractor.PAR
 
 /**
  * It is a LLM lemmatizer for part of text that hold its
+ * @see ResultsStore
+ * @see LemmaResultFactory
  */
 public abstract class BaseLemmatizerProcessor implements Runnable {
 
@@ -29,27 +31,27 @@ public abstract class BaseLemmatizerProcessor implements Runnable {
 
     protected final LLMLemmatizerConf conf;
     protected final StringParser stringParser;
-    protected PromptGenerator promptGenerator;
+    protected PromptService promptService;
     protected LemmaResultFactory lemmaResultFactory;
     @Setter
     protected int index;
-    /** label to be lemmatized */
+    /** partial label to be lemmatized for {@code this} */
     protected String text;
     protected final AtomicBoolean locked = new AtomicBoolean(false);
     protected List<List<SingleLemmaResult>> results = new ArrayList<>();
 
-    protected BaseLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
+    protected BaseLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService) {
         this.conf = conf;
         this.stringParser = new StringParser(conf.delimiter());
         this.lemmaResultFactory = lemmaResultFactory;
-        this.promptGenerator = promptGenerator;
+        this.promptService = promptService;
     }
 
-    protected BaseLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator, int index) {
+    protected BaseLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService, int index) {
         this.conf = conf;
         this.stringParser = new StringParser(conf.delimiter());
         this.lemmaResultFactory = lemmaResultFactory;
-        this.promptGenerator = promptGenerator;
+        this.promptService = promptService;
         this.index = index;
     }
 
@@ -95,10 +97,10 @@ public abstract class BaseLemmatizerProcessor implements Runnable {
         }
     }
 
-    public void setLanguage(LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
+    public void setLanguage(LemmaResultFactory lemmaResultFactory, PromptService promptService) {
         if (this.locked.get()) throw new LockedServiceException();
         this.lemmaResultFactory = lemmaResultFactory;
-        this.promptGenerator = promptGenerator;
+        this.promptService = promptService;
     }
 
     protected List<List<SingleLemmaResult>> responseLemmaParser(String response) {

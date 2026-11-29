@@ -1,6 +1,6 @@
 package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts;
 
-public final class PromptTexts extends BasePromptTexts {
+public final class PromptTexts implements BasePromptTexts {
     @Override
     public String CZECH() {
 //        return """

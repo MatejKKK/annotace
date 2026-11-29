@@ -109,6 +109,9 @@ public abstract class BaseLLMClient<T> {
     protected void customizeRequest(HttpRequest.Builder builder) {
     }
 
+    /**
+     * per-model key rotation
+     */
     protected String getApiKey() {
         if (apiKey.length == 0) {
             throw new IllegalStateException("This client has no API key");
@@ -125,9 +128,20 @@ public abstract class BaseLLMClient<T> {
         return apiKey;
     }
 
+    /**
+     * @return address of LLM API where can be HTTP request sent
+     */
     protected abstract URI endpoint();
 
     protected abstract T buildBody(String prompt, int maxTokens);
 
+    /**
+     *
+     * @param jsonResponse is raw JSON data from HTTP response
+     * @return natural LLM's response
+     * @throws JsonProcessingException if the response JSON structure
+     * does not match structure expected for result type (or has other mismatch issues)
+     * ({@link com.fasterxml.jackson.databind.ObjectMapper})
+     */
     protected abstract String extractAnswer(String jsonResponse) throws JsonProcessingException;
 }

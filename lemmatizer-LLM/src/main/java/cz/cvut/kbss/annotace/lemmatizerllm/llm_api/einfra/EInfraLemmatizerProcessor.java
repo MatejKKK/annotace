@@ -4,7 +4,7 @@ import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.LockedServiceException;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.TruncatedResponseException;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptGenerator;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptService;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseLemmatizerProcessor;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptTexts;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseRemoteLemmatizerProcessor;
@@ -24,8 +24,8 @@ public class EInfraLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
 
     private EInfraClient eInfraClient;
 
-    public EInfraLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
-        super(conf, lemmaResultFactory, promptGenerator);
+    public EInfraLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService) {
+        super(conf, lemmaResultFactory, promptService);
         this.FIRST_PASS_MODEL = switch (conf.api()) {
             case EINFRA_QWEN -> "qwen3.8-27b";
             default -> throw new IllegalArgumentException("Invalid combination.");
@@ -34,8 +34,8 @@ public class EInfraLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
         eInfraClient = new EInfraClient(keys, FIRST_PASS_MODEL);
     }
 
-    public EInfraLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator, int index) {
-        super(conf, lemmaResultFactory, promptGenerator, index);
+    public EInfraLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService, int index) {
+        super(conf, lemmaResultFactory, promptService, index);
         this.FIRST_PASS_MODEL = switch (conf.api()) {
             case EINFRA_QWEN -> "qwen3.8-27b";
             default -> throw new IllegalArgumentException("Invalid combination.");
@@ -70,7 +70,7 @@ public class EInfraLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
         )).map(it -> it + PARAGRAPH_MERGE_MARK).toArray(String[]::new);
 
         for (final String paragraph : paragraphs) {
-            promptGenerator.setPromptTexts(new PromptTexts());
+            promptService.setPromptTexts(new PromptTexts());
             eInfraClient.setModel(FIRST_PASS_MODEL);
             lemmaResultFactory.setParagraph(paragraph);
             final List<String> paragraphResults = new ArrayList<>();
@@ -84,7 +84,7 @@ public class EInfraLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
                     }
                     catch (InterruptedException ignored) {}
                 }
-                final String prompt = promptGenerator.prompt(sentences[i]);
+                final String prompt = promptService.prompt(sentences[i]);
                 String response = "";
                 try {
                     response = send(prompt, getMaxTokens(sentences[i].length()), i);
@@ -158,7 +158,7 @@ public class EInfraLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
 
     private List<List<SingleLemmaResult>> processParagraph(List<String> paragraphResults, String paragraph) {
         eInfraClient.setModel(FIRST_PASS_MODEL);
-        final String prompt = promptGenerator.prompt(stringParser.wordResultObserver(paragraphResults), paragraph);
+        final String prompt = promptService.prompt(stringParser.wordResultObserver(paragraphResults), paragraph);
         final String response = eInfraClient.send(prompt, getMaxTokens(paragraph.length()));
         return responseLemmaParser(response);
     }

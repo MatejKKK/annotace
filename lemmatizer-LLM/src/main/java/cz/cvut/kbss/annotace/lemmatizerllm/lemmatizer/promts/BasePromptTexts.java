@@ -1,19 +1,16 @@
 package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts;
 
-import java.util.List;
+/**
+ * lives per request
+ */
+public sealed interface BasePromptTexts permits PromptTexts, PromptTextsWithSummary {
+    String CZECH();
+    String ENGLISH();
+    String GERMAN();
+    String SLOVAK();
 
-public abstract sealed class BasePromptTexts permits PromptTexts, PromptTextsWithSummary {
-    public final static List<String> SUPPORTED_LANGUAGES = List.of("en", "cz", "sk", "de", "cs");
-
-    public abstract String CZECH();
-    public abstract String ENGLISH();
-    public abstract String GERMAN();
-    public abstract String SLOVAK();
-
-    public abstract String CZECH(String original);
-    public abstract String ENGLISH(String original);
-    public abstract String GERMAN(String original);
-    public abstract String SLOVAK(String original);
-
-    protected BasePromptTexts() {}
+    String CZECH(String original);
+    String ENGLISH(String original);
+    String GERMAN(String original);
+    String SLOVAK(String original);
 }

@@ -3,7 +3,7 @@ package cz.cvut.kbss.annotace.lemmatizerllm.llm_api;
 import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.LockedServiceException;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptGenerator;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptService;
 
 import java.util.stream.Stream;
 
@@ -12,12 +12,12 @@ abstract public class BaseLocalLemmatizerProcessor extends BaseLemmatizerProcess
     protected static final int MAX_TOKENS = 16384;
     protected static final long RETRY_BACKOFF_MS = 1_000;
 
-    protected BaseLocalLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
-        super(conf, lemmaResultFactory, promptGenerator);
+    protected BaseLocalLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService) {
+        super(conf, lemmaResultFactory, promptService);
     }
 
-    protected BaseLocalLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator, int index) {
-        super(conf, lemmaResultFactory, promptGenerator, index);
+    protected BaseLocalLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService, int index) {
+        super(conf, lemmaResultFactory, promptService, index);
     }
 
     /** {@code keys} are ignored, the local model needs no API key. */

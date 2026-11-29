@@ -4,7 +4,7 @@ import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.LockedServiceException;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.TruncatedResponseException;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptGenerator;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptService;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseLemmatizerProcessor;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptTexts;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseRemoteLemmatizerProcessor;
@@ -25,14 +25,14 @@ public class GroqLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
 
     private GroqClient groqClient;
 
-    public GroqLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
-        super(conf, lemmaResultFactory, promptGenerator);
+    public GroqLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService) {
+        super(conf, lemmaResultFactory, promptService);
         final String[] keys = stream(conf.apiKeys()).map(System::getenv).toArray(String[]::new);
         this.groqClient = new GroqClient(keys, FIRST_PASS_MODEL);
     }
 
-    public GroqLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator, int index) {
-        super(conf, lemmaResultFactory, promptGenerator, index);
+    public GroqLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService, int index) {
+        super(conf, lemmaResultFactory, promptService, index);
         final String[] keys = stream(conf.apiKeys()).map(System::getenv).toArray(String[]::new);
         this.groqClient = new GroqClient(keys, FIRST_PASS_MODEL);
     }
@@ -62,7 +62,7 @@ public class GroqLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
         )).map(it -> it + PARAGRAPH_MERGE_MARK).toArray(String[]::new);
 
         for (final String paragraph : paragraphs) {
-            promptGenerator.setPromptTexts(new PromptTexts());
+            promptService.setPromptTexts(new PromptTexts());
             groqClient.setModel(FIRST_PASS_MODEL);
             lemmaResultFactory.setParagraph(paragraph);
             final List<String> paragraphResults = new ArrayList<>();
@@ -76,7 +76,7 @@ public class GroqLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
                     }
                     catch (InterruptedException ignored) {}
                 }
-                final String prompt = promptGenerator.prompt(sentences[i]);
+                final String prompt = promptService.prompt(sentences[i]);
                 String response = send(prompt, getMaxTokens(sentences[i].length()));
                 System.out.println("Thread and response: " + index + " :: " + response);
                 paragraphResults.addAll(stringParser.responseWordParser(response));
@@ -187,7 +187,7 @@ public class GroqLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
 
     private List<List<SingleLemmaResult>> processParagraph(List<String> paragraphResults, String paragraph) {
         groqClient.setModel(SECOND_PASS_MODEL);
-        final String prompt = promptGenerator.prompt(stringParser.wordResultObserver(paragraphResults), paragraph);
+        final String prompt = promptService.prompt(stringParser.wordResultObserver(paragraphResults), paragraph);
         final String response = send(prompt, getMaxTokens(paragraph.length()));
         return responseLemmaParser(response);
     }

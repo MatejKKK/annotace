@@ -5,14 +5,10 @@ import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerTextConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.PostprocessedLemmaResultFactory;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.SimpleLemmaResultFactory;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptTexts;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptTextsWithSummary;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptGenerator;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.*;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseLemmatizerProcessor;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.ProcessorFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.BasePromptTexts;
 import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
-import cz.cvut.kbss.annotace.lemmatizerllm.text_service.StringParser;
 import cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextDivider;
 import cz.cvut.kbss.textanalysis.lemmatizer.LemmatizerApi;
 import cz.cvut.kbss.textanalysis.lemmatizer.model.LemmatizerResult;
@@ -31,33 +27,36 @@ import java.util.concurrent.Executors;
 import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextExtractor.*;
 
 /**
- *
+ * @see LLMLemmatizerConf
+ * @see BaseLemmatizerProcessor
+ * @see SupportedLanguagesService
  * @author Matěj Kovařík
  */
 @Slf4j
 public final class LLMLemmatizer implements LemmatizerApi {
 
-    private LLMLemmatizerConf conf;
-    private final StringParser stringParser;
-    private LemmaResultFactory lemmaResultFactory;
-    private PromptGenerator promptGenerator;
-    private BaseLemmatizerProcessor processor;
+    private final LLMLemmatizerConf conf;
+    private final LemmaResultFactory lemmaResultFactory;
+    private PromptService promptService;
+    private final BaseLemmatizerProcessor processor;
+    private final SupportedLanguagesService supportedLanguagesService;
 
     public LLMLemmatizer(LLMLemmatizerTextConf conf) {
         this.conf = conf.toLLMConf();
-        this.stringParser = new StringParser(this.conf.delimiter());
+
+        this.supportedLanguagesService = new SupportedLanguagesService(this.conf.api());
 
         this.lemmaResultFactory = this.conf.usePostProcessing() ?
                 new PostprocessedLemmaResultFactory(this.conf.delimiter(), this.conf.selectOneCharWords(), Language.EN) :
                 new SimpleLemmaResultFactory(this.conf.delimiter());
 
-        this.processor = ProcessorFactory.generate(this.conf, this.lemmaResultFactory, this.promptGenerator);
+        this.processor = ProcessorFactory.generate(this.conf, this.lemmaResultFactory, this.promptService);
     }
 
     @Override
     public LemmatizerResult process(String text, String lang) {
-        final Language language = Language.valueOf(lang.toUpperCase());
-        this.promptGenerator = new PromptGenerator(new PromptTexts(), language);
+        final Language language = supportedLanguagesService.isSupported(lang);
+        this.promptService = new PromptService(new PromptTexts(), language);
         this.lemmaResultFactory.setLanguage(language);
 
         final List<List<SingleLemmaResult>> results;
@@ -87,7 +86,7 @@ public final class LLMLemmatizer implements LemmatizerApi {
     @Override
     public LemmatizerResult process(String text, String lang, List<String> vocabulary, String contentSummary) {
         final Language language = Language.valueOf(lang.toUpperCase());
-        this.promptGenerator = new PromptGenerator(contentSummary.isBlank() ? new PromptTexts() : new PromptTextsWithSummary(contentSummary), language);
+        this.promptService = new PromptService(contentSummary.isBlank() ? new PromptTexts() : new PromptTextsWithSummary(contentSummary), language);
         this.lemmaResultFactory.setLanguage(language);
 
         final List<List<SingleLemmaResult>> results = switch (determineThreadMode(text)) {
@@ -113,23 +112,12 @@ public final class LLMLemmatizer implements LemmatizerApi {
 
     @Override
     public List<String> getSupportedLanguages() {
-        return BasePromptTexts.SUPPORTED_LANGUAGES;
+        return supportedLanguagesService.getSupportedLanguages();
     }
 
     @Override
     public boolean processAllTogether(String text) {
         return determineThreadMode(text).equals(ThreadMode.MANY_THREADS);
-    }
-
-    public void setConf(LLMLemmatizerConf conf) {
-        this.conf = conf;
-        this.stringParser.setDelimiter(conf.delimiter());
-
-        this.lemmaResultFactory = conf.usePostProcessing() ?
-                new PostprocessedLemmaResultFactory(conf.delimiter(), conf.selectOneCharWords(), this.promptGenerator.getLanguage()) :
-                new SimpleLemmaResultFactory(conf.delimiter());
-
-        this.processor = ProcessorFactory.generate(conf, this.lemmaResultFactory, this.promptGenerator);
     }
 
     private enum ThreadMode {
@@ -162,7 +150,7 @@ public final class LLMLemmatizer implements LemmatizerApi {
 
         final Iterator<String> dividedTexts = TextDivider.merge(paragraphs, threadsCount);
         this.processor.setIndex(0);
-        this.processor.setLanguage(this.lemmaResultFactory, this.promptGenerator);
+        this.processor.setLanguage(this.lemmaResultFactory, this.promptService);
 
         List<BaseLemmatizerProcessor> proxies = new ArrayList<>(List.of(
                 this.processor.setTextAndGet(
@@ -175,7 +163,7 @@ public final class LLMLemmatizer implements LemmatizerApi {
             final boolean keyRemainded = keyRemainder-- > 0;
             final int keyDiff = keysPerThread + (keyRemainded ? 1 : 0);
 
-            proxies.add(ProcessorFactory.generate(this.conf, this.lemmaResultFactory, this.promptGenerator, i)
+            proxies.add(ProcessorFactory.generate(this.conf, this.lemmaResultFactory, this.promptService, i)
                     .setTextAndGet(
                             dividedTexts.next(),
                             Arrays.stream(keys)

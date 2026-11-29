@@ -16,47 +16,25 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Client for e-infra.cz's shared LLM API (<a href="https://llm.ai.e-infra.cz">...</a>), a LiteLLM proxy
+ * Client for e-infra.cz's shared LLM API (<a href="https://llm.ai.e-infra.cz">endpoint</a>), a LiteLLM proxy
  * in front of vLLM-hosted open models - OpenAI-compatible chat/completions, documented
  * at docs.cerit-sc.cz/en/docs/ai-as-a-service/ai-api. Free for academic/research use via
- * an e-infra.cz account; get a key at <a href="https://chat.ai.e-infra.cz">...</a> (Settings > Account >
+ * an e-infra.cz account; get a key at <a href="https://chat.ai.e-infra.cz">chat.ai.e-infra.cz</a> (Settings > Account >
  * API keys), not the JWT token shown on the same page.
- * Differences from GroqClient that shaped this implementation:
- *  - reasoning_effort has no documented support here for gpt-oss models, and there's an
- *    open LiteLLM bug for exactly that combination via the hosted_vllm provider
- *    (BerriAI/litellm#14225) - so it defaults to null/omitted (see EInfraRequest) rather
- *    than being set to "low" by default as it is for Groq. Enable it yourself only after
- *    verifying it doesn't break your chosen model/route.
- *  - No documented rate-limit error format, so this client doesn't attempt to parse a
- *    retry-after value out of error bodies the way the Groq proxy does for Groq's own
- *    "tokens per minute" message - a caller-side retry loop should just back off generically.
- *  - Model catalog is heterogeneous (llama3.3, deepseek, qwen2.5-coder, gpt-oss-120b,
- *    kimi-k2.6, ...) and the docs page itself contains inconsistent examples (a "mini"
- *    model used in one example that isn't in the listed IDs) - always confirm the exact
- *    model id with GET /v1/models before relying on it.
- *  - Non-streaming requests have a hard 30-minute infrastructure timeout that cannot be
- *    raised; this client sets a 25-minute per-request timeout so a stuck call fails on
- *    our side first instead of silently hanging for half an hour.
  */
 public class EInfraClient extends BaseLLMClient<EInfraRequest> {
     private static final String E_INFRA_URL = "https://llm.ai.e-infra.cz/v1/chat/completions";
     private static final Duration REQUEST_TIMEOUT = Duration.ofMinutes(25);
 
-    // Null by default - see class javadoc. Set explicitly only if verified for your model.
     @Setter
     private String reasoningEffort = null;
 
     private final Map<String, Integer> models = new HashMap<>();
 
-    // Running conversation for sendWithMemory(). Empty => no thread started yet.
-    // send(...) never touches this, so one-shot and memory-based calls on the same
-    // client instance don't interfere with each other.
     private final List<EInfraRequest.Message> conversationHistory = new ArrayList<>();
 
     public EInfraClient(String[] apiKey, String model) {
         super(apiKey);
-        // gpt-oss-120b is confirmed present via /v1/model/info at time of writing;
-        // re-check GET /v1/models if this stops resolving.
         this.model = model != null ? model : "gpt-oss-120b";
         this.models.put(this.model, 0);
     }
@@ -83,8 +61,6 @@ public class EInfraClient extends BaseLLMClient<EInfraRequest> {
     protected Duration requestTimeout() {
         return REQUEST_TIMEOUT;
     }
-
-    // ---- shared by both one-shot and memory-based calls ----
 
     private EInfraRequest body(List<EInfraRequest.Message> messages, int maxTokens) {
         return new EInfraRequest(model, messages, maxTokens, 0.0, reasoningEffort);
@@ -149,28 +125,21 @@ public class EInfraClient extends BaseLLMClient<EInfraRequest> {
         return !conversationHistory.isEmpty();
     }
 
-    // ---- response parsing ----
-
     @Override
-    protected String extractAnswer(String jsonResponse) {
-        final EInfraResponse response;
-        try {
-            response = objectMapper.readValue(jsonResponse, EInfraResponse.class);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
-        List<EInfraResponse.Choice> choices = response.choices();
+    protected String extractAnswer(String jsonResponse) throws JsonProcessingException {
+        final EInfraResponse response = objectMapper.readValue(jsonResponse, EInfraResponse.class);
+        final List<EInfraResponse.Choice> choices = response.choices();
 
         if (choices == null || choices.isEmpty()) {
             throw new IllegalStateException("No choices in response");
         }
 
-        EInfraResponse.Choice choice = choices.getFirst();
-        String content = choice.message().content();
+        final EInfraResponse.Choice choice = choices.getFirst();
+        final String content = choice.message().content();
 
         if (content == null || content.isBlank()) {
-            String finishReason = choice.finish_reason();
-            String message = ("Empty content in response (finish_reason=%s). This usually means the whole "
+            final String finishReason = choice.finish_reason();
+            final String message = ("Empty content in response (finish_reason=%s). This usually means the whole "
                     + "max_tokens budget was spent before any answer label was written - raise max_tokens "
                     + "for this prompt (reasoning_effort is not a reliable lever here - see class javadoc).")
                     .formatted(finishReason);

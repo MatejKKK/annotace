@@ -3,7 +3,7 @@ package cz.cvut.kbss.annotace.lemmatizerllm.llm_api.slavlemma;
 import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.TruncatedResponseException;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptGenerator;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptService;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseLocalLemmatizerProcessor;
 import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
 
@@ -33,20 +33,20 @@ public class SlavLemmaLemmatizerProcessor extends BaseLocalLemmatizerProcessor {
 
     private SlavLemmaClient slavLemmaClient;
 
-    public SlavLemmaLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
-        super(conf, lemmaResultFactory, promptGenerator);
-        this.slavLemmaClient = createClient(promptGenerator.getLanguage());
+    public SlavLemmaLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService) {
+        super(conf, lemmaResultFactory, promptService);
+        this.slavLemmaClient = createClient(promptService.getLanguage());
     }
 
-    public SlavLemmaLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator, int index) {
-        super(conf, lemmaResultFactory, promptGenerator, index);
-        this.slavLemmaClient = createClient(promptGenerator.getLanguage());
+    public SlavLemmaLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService, int index) {
+        super(conf, lemmaResultFactory, promptService, index);
+        this.slavLemmaClient = createClient(promptService.getLanguage());
     }
 
     @Override
-    public void setLanguage(LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
-        super.setLanguage(lemmaResultFactory, promptGenerator);
-        this.slavLemmaClient = createClient(promptGenerator.getLanguage());
+    public void setLanguage(LemmaResultFactory lemmaResultFactory, PromptService promptService) {
+        super.setLanguage(lemmaResultFactory, promptService);
+        this.slavLemmaClient = createClient(promptService.getLanguage());
     }
 
     @Override
