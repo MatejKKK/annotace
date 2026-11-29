@@ -9,9 +9,10 @@ abstract class BaseTextTest {
         lemmatizer = new LLMLemmatizer(new LLMLemmatizerTextConf(
                 "GROQ", "GROQ_API_KEY_2,GROQ_API_KEY", "^", "450", "true", "false"
                 //"GROQ", "GROQ_API_KEY", "^", "500", "true", "false"
-
+                //"LOCAL_OLLAMA_QWEN_3_5_9B", "", "^", "350", "true", "false"
+                //"LOCAL_SLAVLEMMA", "", "^", "300", "true", "false"
                 //"EINFRA_QWEN", "INFRA_2", "^", "200", "true", "false"
-                //"CLAUDE_SONNET", "CLAUDE_API_KEY", "^", "400", "true", "false"
+                //"CLAUDE_SONNET", "CLAUDE_API_KEY", "^", "450", "true", "false"
         ));
     }
 

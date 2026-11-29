@@ -2,10 +2,8 @@ package cz.cvut.kbss.annotace.lemmatizerllm.configuration;
 
 public enum Api {
     GROQ,
-    CLAUDE,
-    LOCAL_QWEN,
+    LOCAL_OLLAMA_QWEN_3_5_9B,
     EINFRA_QWEN,
-    EINFRA_KIMI,
-    EINFRA_GLM,
-    CLAUDE_SONNET
+    CLAUDE_SONNET,
+    LOCAL_SLAVLEMMA
 }

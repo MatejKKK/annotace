@@ -1,17 +1,12 @@
-package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.processor;
+package cz.cvut.kbss.annotace.lemmatizerllm.llm_api;
 
 import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
+import cz.cvut.kbss.annotace.lemmatizerllm.exception.LockedServiceException;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.ResultsStore;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.PostprocessedLemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.SimpleLemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.LongPromptTexts;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptGenerator;
-import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
 import cz.cvut.kbss.annotace.lemmatizerllm.text_service.StringParser;
-import cz.cvut.kbss.textanalysis.exception.UnsupportedLanguageException;
 import cz.cvut.kbss.textanalysis.lemmatizer.model.SingleLemmaResult;
-import lombok.Getter;
 import lombok.Setter;
 
 import java.util.ArrayList;
@@ -21,35 +16,41 @@ import java.util.stream.Stream;
 
 import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextExtractor.PARAGRAPH_MERGE_MARK;
 
-public abstract class LLMLemmatizerProcessor implements Runnable {
+/**
+ * It is a LLM lemmatizer for part of text that hold its
+ */
+public abstract class BaseLemmatizerProcessor implements Runnable {
 
     protected static final int BASE_TOKENS = 2048;
     protected static final double TOKENS_PER_WORD = 5.5;
     protected static final double GROWTH_EXPONENT = 1.12;
     protected static final int MIN_TOKENS = 2048;
-    protected static final int MAX_TOKENS = 8192;
-    public static final int MAX_RETRIES = 7;
     public static final double RETRY_TOKEN_MULTIPLIER = 1.75;
 
     protected final LLMLemmatizerConf conf;
     protected final StringParser stringParser;
-    protected final PromptGenerator promptGenerator = new PromptGenerator(new LongPromptTexts());
-    protected final LemmaResultFactory lemmaResultFactory;
-    @Setter
-    @Getter
-    protected int priority = 5;
+    protected PromptGenerator promptGenerator;
+    protected LemmaResultFactory lemmaResultFactory;
     @Setter
     protected int index;
+    /** label to be lemmatized */
     protected String text;
     protected final AtomicBoolean locked = new AtomicBoolean(false);
     protected List<List<SingleLemmaResult>> results = new ArrayList<>();
 
-    protected LLMLemmatizerProcessor(LLMLemmatizerConf conf, Language language) {
+    protected BaseLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
         this.conf = conf;
         this.stringParser = new StringParser(conf.delimiter());
-        this.lemmaResultFactory = conf.usePostProcessing() ?
-                new PostprocessedLemmaResultFactory(conf.delimiter(), conf.selectOneCharWords(), language) :
-                new SimpleLemmaResultFactory(conf.delimiter());
+        this.lemmaResultFactory = lemmaResultFactory;
+        this.promptGenerator = promptGenerator;
+    }
+
+    protected BaseLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator, int index) {
+        this.conf = conf;
+        this.stringParser = new StringParser(conf.delimiter());
+        this.lemmaResultFactory = lemmaResultFactory;
+        this.promptGenerator = promptGenerator;
+        this.index = index;
     }
 
     @Override
@@ -72,21 +73,14 @@ public abstract class LLMLemmatizerProcessor implements Runnable {
         }
     }
 
-    public abstract LLMLemmatizerProcessor setTextAndGet(String text, String lang, Stream<String> keys);
-
-    public abstract void setKey(String key);
-
-    abstract void process();
-
-    final public List<List<SingleLemmaResult>> process(String text, String lang) {
+    /**
+     * @throws cz.cvut.kbss.annotace.lemmatizerllm.exception.LockedServiceException if {@code this} is still lemmatizing previous task
+     * @param text label to be lemmatized
+     * @return lemmatized text by tokens grouped into paragraphs
+     */
+    final public List<List<SingleLemmaResult>> process(String text) {
         synchronized (locked) {
-            if (locked.get()) throw new RuntimeException("Cannot process label");
-            try {
-                setLanguage(Language.valueOf(lang.toUpperCase()));
-            }
-            catch (IllegalArgumentException e) {
-                throw new UnsupportedLanguageException(e.getMessage());
-            }
+            if (locked.get()) throw new LockedServiceException();
             locked.set(true);
         }
         this.text = text;
@@ -101,10 +95,10 @@ public abstract class LLMLemmatizerProcessor implements Runnable {
         }
     }
 
-    public void setLanguage(Language language) {
-        if (this.locked.get()) throw new RuntimeException("Cannot process label");
-        this.promptGenerator.setLanguage(language);
-        this.lemmaResultFactory.setLanguage(language);
+    public void setLanguage(LemmaResultFactory lemmaResultFactory, PromptGenerator promptGenerator) {
+        if (this.locked.get()) throw new LockedServiceException();
+        this.lemmaResultFactory = lemmaResultFactory;
+        this.promptGenerator = promptGenerator;
     }
 
     protected List<List<SingleLemmaResult>> responseLemmaParser(String response) {
@@ -143,4 +137,25 @@ public abstract class LLMLemmatizerProcessor implements Runnable {
 
         return results;
     }
+
+    /**
+     * self builder
+     *
+     * @throws cz.cvut.kbss.annotace.lemmatizerllm.exception.LockedServiceException if {@code this} is still lemmatizing previous task
+     * @param text sets label to be lemmatized
+     * @param keys sets access keys for remote LLM agent (for local agent it is ignored)
+     * @return {@code this}
+     */
+    public abstract BaseLemmatizerProcessor setTextAndGet(String text, Stream<String> keys);
+
+    /**
+     * @throws cz.cvut.kbss.annotace.lemmatizerllm.exception.LockedServiceException if {@code this} is still lemmatizing previous task
+     * @param key sets access keys for remote LLM agent (for local agent it is ignored)
+     */
+    public abstract void setKey(String key);
+
+    /**
+     * lemmatize its part of text and store it into {@code this.results}
+     */
+    protected abstract void process();
 }

@@ -18,7 +18,7 @@ import java.time.Duration;
 /**
  * @param <T> DTO of the request body sent to the particular provider.
  */
-public abstract class BaseLLMClient<T> implements LLMClient {
+public abstract class BaseLLMClient<T> {
     protected final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(60))
             .build();
@@ -48,17 +48,13 @@ public abstract class BaseLLMClient<T> implements LLMClient {
         this.maxIndex = -1;
     }
 
-    private static final int MAX_TRUNCATION_RETRIES = 3;
-    private static final double RETRY_TOKEN_MULTIPLIER = 1.75;
-
     protected int retryTokenCeiling() {
         return 4096;
     }
 
-    @Override
     public String send(String prompt, int maxTokens) {
         if (prompt == null || prompt.isBlank()) {
-            throw new RuntimeException("Prompt cannot be null or empty");
+            throw new IllegalArgumentException("Prompt cannot be null or empty");
         }
 
         try {

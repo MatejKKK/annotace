@@ -15,17 +15,18 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package cz.cvut.kbss.annotace.lemmatizer;
+package cz.cvut.kbss.annotace.lemmatizer.training_test;
 
 import cz.cvut.kbss.annotace.configuration.MorphoditaConf;
 import cz.cvut.kbss.annotace.configuration.SparkConf;
+import cz.cvut.kbss.annotace.lemmatizer.MorphoDitaServiceJNI;
+import cz.cvut.kbss.annotace.lemmatizer.SparkLemmatizer;
 import cz.cvut.kbss.textanalysis.lemmatizer.LemmatizerApi;
 import cz.cvut.kbss.textanalysis.lemmatizer.model.LemmatizerResult;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;

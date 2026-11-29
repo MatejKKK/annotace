@@ -1,4 +1,4 @@
-package cz.cvut.kbss.annotace.lemmatizerllm.llm_api.croq;
+package cz.cvut.kbss.annotace.lemmatizerllm.llm_api.groq;
 
 import java.util.List;
 

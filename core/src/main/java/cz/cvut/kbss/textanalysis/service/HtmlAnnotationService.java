@@ -141,7 +141,6 @@ public class HtmlAnnotationService {
 
         final TransferTermTable table = new TransferTermTable(queryResultList);
         final Set<Term> terms = table.getTerms();
-        final List<TransferTerm> transferTermList = table.getTermTransfers();
 
         final TermExtractorResult termExtractorResult = annotationTermExtractionService.extractTerms(chunks, terms, lang);
 
@@ -176,22 +175,21 @@ public class HtmlAnnotationService {
         final String fullText = String.join("\n\n\n\n", chunks);
 
         if (annotationLemmaService.processAllTogether(fullText)) {
-            final LemmatizerResult llmResult = annotationLemmaService.processLemmatization(fullText, lang);
-
+            final LemmatizerResult llmResult = annotationLemmaService.processLemmatization(fullText, lang, queryResultList, input.getContentSummary());
             final List<List<SingleLemmaResult>> perChunk;
+
             if (llmResult != null && llmResult.getResult() != null
                     && llmResult.getResult().size() == chunks.size()) {
-                // The LLM returned exactly one lemmatized paragraph per chunk -> rely on the order.
+                // LLM returned exactly one lemmatized paragraph per chunk -> rely on the order.
                 perChunk = llmResult.getResult();
             }
-            else {
-                // Paragraph count differs -> align lemmas to the original texts.
+            else { // Paragraph count differs -> align lemmas to the original texts.
                 log.debug("LLM returned {} paragraphs for {} chunks, aligning lemmas.",
                         llmResult != null && llmResult.getResult() != null ? llmResult.getResult().size() : 0,
                         chunks.size());
                 final List<Chunk> aligned = new ArrayList<>(align(chunks, llmResult));
-
                 int errors = 0;
+
                 for (int i = 0; i < chunks.size() && errors < 5; ++i) {
                     if (i >= aligned.size() || aligned.get(i).coverage() < MIN_LEMMA_COVERAGE) {
                         // The LLM dropped or garbled this chunk -> lemmatize it separately.
@@ -199,9 +197,9 @@ public class HtmlAnnotationService {
                             final LemmatizerResult retry = annotationLemmaService.processLemmatization(chunks.get(i), lang);
                             aligned.set(i, align(List.of(chunks.get(i)), retry).getFirst());
                         }
-                        catch (Exception ex) {
+                        catch (Exception e) {
                             ++errors;
-                            log.warn("Re-lemmatization of chunk {} failed.", i, ex);
+                            log.warn("Re-lemmatization of chunk {} failed.", i, e);
                         }
                     }
                 }
@@ -225,8 +223,8 @@ public class HtmlAnnotationService {
                             .add(allWords.subList(offset, offset + size).toArray(new Word[]{}));
                     offset += size;
                 }
-            } catch (Exception ex) {
-                log.error("Document annotation failed.", ex);
+            } catch (Exception e) {
+                log.error("Document annotation failed.", e);
             }
 
             return this.annotate(textChunk -> {
@@ -337,12 +335,7 @@ public class HtmlAnnotationService {
             log.warn("Chunk count {} differs from paragraph count {}", position.get(), wordsInOrder.size());
         }
 
-        //log.debug("Annotating document has finished");
         return output;
-    }
-
-    private String normalize(final String s) {
-        return s == null ? "" : s.replaceAll("\\s+", " ").strip();
     }
 
     private Document unwrapSpan(Document doc) {

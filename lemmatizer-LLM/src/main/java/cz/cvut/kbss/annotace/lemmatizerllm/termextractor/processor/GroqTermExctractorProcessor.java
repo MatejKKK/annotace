@@ -1,8 +1,8 @@
 package cz.cvut.kbss.annotace.lemmatizerllm.termextractor.processor;
 
 import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMTermExtractorConf;
-import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.croq.GroqClient;
-import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.croq.GroqProxy;
+import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.groq.GroqClient;
+import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.groq.GroqProxy;
 import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
 import cz.cvut.kbss.annotace.lemmatizerllm.termextractor.promts.LongPromptTexts;
 import cz.cvut.kbss.annotace.lemmatizerllm.termextractor.promts.PromptGenerator;

@@ -34,6 +34,20 @@ public interface LemmatizerApi {
     LemmatizerResult process(String text, String lang);
 
     /**
+     * Lemmatizes the given label w.r.t. the given language.
+     *
+     * @param text label to lemmatize
+     * @param lang language to use
+     * @param vocabulary set of terms to avoid lemmatization in parts of label with excluded occurrence of terms
+     * @param contentSummary is summary of {@code text}
+     * @return result of the lemmatizations
+     * @throws cz.cvut.kbss.textanalysis.exception.UnsupportedLanguageException If the given language is not supported
+     */
+    default LemmatizerResult process(String text, String lang, List<String> vocabulary, String contentSummary) {
+        return process(text, lang);
+    }
+
+    /**
      * Returns a set of languages for which annotation is supported.
      *
      * @return List of languages

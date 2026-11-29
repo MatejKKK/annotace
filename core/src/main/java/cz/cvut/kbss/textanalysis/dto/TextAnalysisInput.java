@@ -55,6 +55,11 @@ public class TextAnalysisInput {
     private String vocabularyRepositoryPassword;
 
     /**
+     * Ancillary comment for LLM lemmatizer. Optional.
+     */
+    private String contentSummary;
+
+    /**
      * URI of the context containing vocabulary whose terms are used in the label analysis. Optional.
      * <p>
      * If not specified, the whole {@link #vocabularyRepository} is searched for terms.

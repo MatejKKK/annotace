@@ -152,8 +152,13 @@ public class EInfraClient extends BaseLLMClient<EInfraRequest> {
     // ---- response parsing ----
 
     @Override
-    protected String extractAnswer(String jsonResponse) throws JsonProcessingException {
-        EInfraResponse response = objectMapper.readValue(jsonResponse, EInfraResponse.class);
+    protected String extractAnswer(String jsonResponse) {
+        final EInfraResponse response;
+        try {
+            response = objectMapper.readValue(jsonResponse, EInfraResponse.class);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
         List<EInfraResponse.Choice> choices = response.choices();
 
         if (choices == null || choices.isEmpty()) {
@@ -199,9 +204,8 @@ public class EInfraClient extends BaseLLMClient<EInfraRequest> {
 
     @Override
     protected String getApiKey() {
-        Integer currentModelIndex = models.get(model);
+        int currentModelIndex = models.get(model) + 1;
         final String currentApiKey = getApiKeys()[models.get(model)];
-        ++currentModelIndex;
         if (currentModelIndex > maxIndex) {
             currentModelIndex = 0;
         }

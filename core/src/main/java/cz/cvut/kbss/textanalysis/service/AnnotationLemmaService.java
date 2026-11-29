@@ -27,8 +27,10 @@ import cz.cvut.kbss.textanalysis.model.QueryResult;
 import cz.cvut.kbss.textanalysis.model.Word;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class AnnotationLemmaService {
@@ -45,6 +47,10 @@ public class AnnotationLemmaService {
 
     public LemmatizerResult processLemmatization(String text, String lang) {
         return lemmatizer.process(text, lang);
+    }
+
+    public LemmatizerResult processLemmatization(String text, String lang, List<QueryResult> vocabularies, String contentSummary) {
+        return lemmatizer.process(text, lang, vocabularies.stream().map(QueryResult::getLabel).toList(), contentSummary);
     }
 
     public List<Word> getAnnotations(final String textChunk,

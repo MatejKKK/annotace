@@ -4,35 +4,43 @@ import cz.cvut.kbss.textanalysis.lemmatizer.model.SingleLemmaResult;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 
 public class ResultsStore {
-    private static final List<List<SingleLemmaResult>> results = new ArrayList<>();
 
-    private static final AtomicInteger currentIndex = new AtomicInteger(0);
+    private static final List<List<SingleLemmaResult>> store = new ArrayList<>();
 
-    private static final AtomicBoolean lastSuccess = new AtomicBoolean(false);
+    private static int currentIndex = 0;
 
+    private ResultsStore() {}
+
+    /**
+     * It stores {@code threadResults} from processor if processor is one's turn.
+     *
+     * @param threadResults are result from processor to be stored
+     * @param index is index from processor
+     * @return count of processors before processor with {@code index}
+     */
     public static int addResults(List<List<SingleLemmaResult>> threadResults, int index) {
-        synchronized (currentIndex) {
-            if (index > currentIndex.get()) {
-                lastSuccess.set(false);
-                return index - currentIndex.get();
+        synchronized (store) {
+            if (index > currentIndex) {
+                return index - currentIndex;
             }
-            currentIndex.set(index + 1);
-        }
-        lastSuccess.set(true);
-        synchronized (results) {
-            results.addAll(threadResults);
+            ++currentIndex;
+            store.addAll(threadResults);
         }
         return 0;
     }
 
-    static List<List<SingleLemmaResult>> getResults() {
-        System.out.println("STORE: " + lastSuccess.get());
-        synchronized (results) {
-            return results;
+    /**
+     * @return result from all processors
+     */
+    static List<List<SingleLemmaResult>> getStore() {
+        final List<List<SingleLemmaResult>> results;
+        synchronized (store) {
+            results = new ArrayList<>(store);
+            currentIndex = 0;
+            store.clear();
         }
+        return results;
     }
 }
