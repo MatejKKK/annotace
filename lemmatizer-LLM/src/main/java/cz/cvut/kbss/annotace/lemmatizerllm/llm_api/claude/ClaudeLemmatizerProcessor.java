@@ -85,6 +85,9 @@ public class ClaudeLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
         locked.set(false);
     }
 
+    /**
+     * @link <a href="https://platform.claude.com/docs/en/api/errors">documentation (Errors)</a>
+     */
     private String send(String prompt, int maxTokens, int orderInTask) {
         if (prompt == null || prompt.isBlank()) {
             throw new IllegalArgumentException("Prompt cannot be null or empty");
@@ -132,11 +135,11 @@ public class ClaudeLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
                     }
                     catch (InterruptedException ignore) {}
                 }
-                else if (msg.contains("Empty content in response (stop_reason=") || msg.contains("status=500") || msg.contains("status=404")) {
+                else if (msg.contains("Empty content in response (stop_reason=") || msg.contains("status=401") || msg.contains("status=404") || msg.contains("status=500")) {
                     // model stopped normally (or otherwise non-truncated) but produced no usable label
                     ++attempt;
                 }
-                else if (msg.contains("Your credit balance is too low to access the Anthropic API") && msg.contains("status=400")) {
+                else if ((msg.contains("Your credit balance is too low to access the Anthropic API") && msg.contains("status=400")) || msg.contains("status=402")) {
                     throw new RuntimeException(e);
                 }
                 else {
@@ -145,7 +148,7 @@ public class ClaudeLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
                     try {
                         Thread.sleep(backoffMs);
                     }
-                    catch (InterruptedException ignored) {}
+                    catch (InterruptedException ignore) {}
                 }
             }
             catch (Exception e) {
