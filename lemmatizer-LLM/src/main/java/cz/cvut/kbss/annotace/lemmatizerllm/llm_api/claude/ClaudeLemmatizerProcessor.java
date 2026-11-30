@@ -18,18 +18,21 @@ import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextExtractor.*;
 import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextPreprocessor.removeBorderSpacesFromText;
 import static java.util.Arrays.stream;
 
+/**
+ * @link <a href="https://platform.claude.com/docs/en/api/errors">documentation (Errors)</a>
+ */
 public class ClaudeLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
     private static final long GENERIC_RETRY_BACKOFF_MS = 2000;
     private static final long RATE_LIMIT_RETRY_BACKOFF_MS = 5000;
 
-    private static final String FIRST_PASS_MODEL = "claude-sonnet-5";
+    private static final String PASS_MODEL = "claude-sonnet-5";
 
     private ClaudeClient claudeClient;
 
     public ClaudeLemmatizerProcessor(LLMLemmatizerConf conf, LemmaResultFactory lemmaResultFactory, PromptService promptService) {
         super(conf, lemmaResultFactory, promptService);
         final String[] keys = stream(conf.apiKeys()).map(System::getenv).toArray(String[]::new);
-        claudeClient = new ClaudeClient(keys, FIRST_PASS_MODEL);
+        claudeClient = new ClaudeClient(keys, PASS_MODEL);
     }
 
     @Override
@@ -39,14 +42,14 @@ public class ClaudeLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
             locked.set(true);
         }
         this.text = text;
-        claudeClient = new ClaudeClient(keys.map(System::getenv).toArray(String[]::new), FIRST_PASS_MODEL);
+        claudeClient = new ClaudeClient(keys.map(System::getenv).toArray(String[]::new), PASS_MODEL);
         return this;
     }
 
     @Override
     public void setKey(String key) {
         if (locked.get()) throw new LockedServiceException();
-        claudeClient = new ClaudeClient(new String[]{System.getenv(key)}, FIRST_PASS_MODEL);
+        claudeClient = new ClaudeClient(new String[]{System.getenv(key)}, PASS_MODEL);
     }
 
     @Override
@@ -59,7 +62,7 @@ public class ClaudeLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
 
         for (final String paragraph : paragraphs) {
             promptService.setPromptTexts(new PromptTexts());
-            claudeClient.setModel(FIRST_PASS_MODEL);
+            claudeClient.setModel(PASS_MODEL);
             lemmaResultFactory.setParagraph(paragraph);
 
             final List<String> paragraphResults = new ArrayList<>();
@@ -120,8 +123,7 @@ public class ClaudeLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
 
                 if (msg.contains("status=429")) {
                     // Anthropic communicates the wait time via a `retry-after` HTTP
-                    // header, which BaseLLMClient's error message doesn't carry (unlike
-                    // Groq's message body, which embeds it as label) - so this can't
+                    // header, which BaseLLMClient's error message doesn't carry - so this can't
                     // parse an exact wait, just backs off longer than a generic failure.
                     final long backoffMs = RATE_LIMIT_RETRY_BACKOFF_MS * (attempt + 1);
                     System.out.println("Rate limited (429), retrying in " + backoffMs + " ms.");
@@ -130,12 +132,8 @@ public class ClaudeLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
                     }
                     catch (InterruptedException ignore) {}
                 }
-                else if (msg.contains("Empty content in response (stop_reason=")) {
-                    // model stopped normally (or otherwise non-truncated) but produced
-                    // no usable label - the Claude equivalent of Groq's
-                    // "finish_reason=stop" edge case. Burn an extra attempt (same as
-                    // the Groq proxy does here) rather than wait, since a plain retry
-                    // is less likely to help for this failure mode.
+                else if (msg.contains("Empty content in response (stop_reason=") || msg.contains("status=500") || msg.contains("status=404")) {
+                    // model stopped normally (or otherwise non-truncated) but produced no usable label
                     ++attempt;
                 }
                 else if (msg.contains("Your credit balance is too low to access the Anthropic API") && msg.contains("status=400")) {
@@ -158,7 +156,7 @@ public class ClaudeLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
     }
 
     private List<List<SingleLemmaResult>> processParagraph(List<String> paragraphResults, String paragraph) {
-        claudeClient.setModel(FIRST_PASS_MODEL);
+        claudeClient.setModel(PASS_MODEL);
         final String prompt = promptService.prompt(stringParser.wordResultObserver(paragraphResults), paragraph);
         final String response = send(prompt, getMaxTokens(paragraph.length()), 0);
         return responseLemmaParser(response);

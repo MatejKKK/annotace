@@ -12,12 +12,16 @@ import java.util.List;
 /**
  * Client for a local model served by Ollama (POST /api/chat). No API key needed.
  * Not thread-safe because of the conversation history.
+ * @link <a href="https://docs.ollama.com/api/chat">documentation (Generate a chat message)</a>
  */
 public final class OllamaClient extends BaseLLMClient<OllamaRequest> {
     private static final String DEFAULT_MODEL = "gemma4:12b";
 
+    /** localhost */
     private final URI endpoint;
+    /** Maximum number of tokens to generate */
     private final int numCtx;
+    /** boolean for most models, "low"/"medium"/"high" for gpt-oss, null = model default */
     private final Object think;
 
     private final List<OllamaRequest.Message> conversationHistory = new ArrayList<>();
@@ -29,7 +33,6 @@ public final class OllamaClient extends BaseLLMClient<OllamaRequest> {
      * @param think   false/true, "low"/"medium"/"high" for gpt-oss, or null
      */
     public OllamaClient(String baseUrl, String model, int numCtx, Object think) {
-        super();
         this.endpoint = URI.create(baseUrl + "/api/chat");
         this.model = model != null ? model : DEFAULT_MODEL;
         this.numCtx = numCtx;
@@ -41,7 +44,7 @@ public final class OllamaClient extends BaseLLMClient<OllamaRequest> {
         return endpoint;
     }
 
-    /** Local inference is slow, especially the first call (model loading) or on CPU. */
+    //Local inference is slow, especially the first call (model loading) or on CPU
     @Override
     protected Duration requestTimeout() {
         return Duration.ofMinutes(10);
@@ -58,7 +61,7 @@ public final class OllamaClient extends BaseLLMClient<OllamaRequest> {
                 List.copyOf(messages),
                 false, // Ollama streams by default
                 think,
-                "30m", // keep the model loaded between calls
+                "5m", // keep the model loaded between calls
                 new OllamaRequest.Options(maxTokens, numCtx, 0.0)
         );
     }
@@ -96,7 +99,7 @@ public final class OllamaClient extends BaseLLMClient<OllamaRequest> {
 
     @Override
     protected String extractAnswer(String jsonResponse) throws JsonProcessingException {
-        OllamaResponse response = objectMapper.readValue(jsonResponse, OllamaResponse.class);
+        final OllamaResponse response = objectMapper.readValue(jsonResponse, OllamaResponse.class);
 
         // Check truncation first: a cut-off answer may still contain some text.
         if ("length".equals(response.doneReason())) {
@@ -104,7 +107,7 @@ public final class OllamaClient extends BaseLLMClient<OllamaRequest> {
                     .formatted(response.evalCount()));
         }
 
-        OllamaResponse.Message message = response.message();
+        final OllamaResponse.Message message = response.message();
         if (message == null || message.content() == null || message.content().isBlank()) {
             throw new IllegalStateException("Empty content in response (done_reason=%s)."
                     .formatted(response.doneReason()));

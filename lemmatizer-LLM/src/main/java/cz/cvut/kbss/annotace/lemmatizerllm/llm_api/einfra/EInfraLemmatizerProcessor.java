@@ -20,6 +20,7 @@ import static java.util.Arrays.stream;
 
 public class EInfraLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
     private static final long GENERIC_RETRY_BACKOFF_MS = 2000;
+
     private final String FIRST_PASS_MODEL;
 
     private EInfraClient eInfraClient;
@@ -90,10 +91,7 @@ public class EInfraLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
                     response = send(prompt, getMaxTokens(sentences[i].length()), i);
                 }
                 catch (RuntimeException e) {
-                    // Previously silently ignored, which turned every failure into a
-                    // quiet gap in the output (missing lemmas for this sentence) with
-                    // no trace. At minimum log it so a real failure is visible instead
-                    // of looking like a correctly-processed, lemma-less sentence.
+                    // Previously silently ignored, which turned every failure into a quiet gap in the output with no trace.
                     System.out.printf("Sentence %d in paragraph failed after retries, skipping it: %s%n", i, e.getMessage());
                 }
                 paragraphResults.addAll(stringParser.responseWordParser(response));

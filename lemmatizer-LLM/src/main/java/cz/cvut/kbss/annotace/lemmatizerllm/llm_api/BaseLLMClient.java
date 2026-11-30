@@ -23,12 +23,12 @@ public abstract class BaseLLMClient<T> {
     protected final ObjectMapper objectMapper = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    private final String[] apiKey;
-    private int currentIndex = 0;
-    protected final int maxIndex;
-
     @Setter
     protected String model;
+
+    private final String[] apiKey;
+    private int currentIndex = 0;
+    private final int maxIndex;
 
     /** For providers that require API keys. */
     protected BaseLLMClient(String[] apiKey) {
@@ -45,15 +45,10 @@ public abstract class BaseLLMClient<T> {
         this.maxIndex = -1;
     }
 
-    protected int retryTokenCeiling() {
-        return 4096;
-    }
-
     public String send(String prompt, int maxTokens) {
         if (prompt == null || prompt.isBlank()) {
             throw new IllegalArgumentException("Prompt cannot be null or empty");
         }
-
         try {
             return execute(buildRequest(prompt, maxTokens));
         }
@@ -61,8 +56,6 @@ public abstract class BaseLLMClient<T> {
             throw new RuntimeException(e);
         }
     }
-
-    // ---- request building ----
 
     protected final HttpRequest buildRequest(String prompt, int maxTokens) throws JsonProcessingException {
         return toHttpRequest(buildBody(prompt, maxTokens));
@@ -110,19 +103,12 @@ public abstract class BaseLLMClient<T> {
      * per-model key rotation
      */
     protected String getApiKey() {
-        if (apiKey.length == 0) {
-            throw new IllegalStateException("This client has no API key");
-        }
-        final String currentApiKey = apiKey[currentIndex];
-        ++currentIndex;
+        if (apiKey.length == 0)  throw new IllegalStateException("This client has no API key");
+        final String currentApiKey = apiKey[currentIndex++];
         if (currentIndex > maxIndex) {
             currentIndex = 0;
         }
         return currentApiKey;
-    }
-
-    protected final String[] getApiKeys() {
-        return apiKey;
     }
 
     /**
@@ -130,6 +116,12 @@ public abstract class BaseLLMClient<T> {
      */
     protected abstract URI endpoint();
 
+    /**
+     *
+     * @param prompt is prompt in natural language
+     * @param maxTokens maximal amout of tokens that can LLM agent use
+     * @return HTTP request body
+     */
     protected abstract T buildBody(String prompt, int maxTokens);
 
     /**

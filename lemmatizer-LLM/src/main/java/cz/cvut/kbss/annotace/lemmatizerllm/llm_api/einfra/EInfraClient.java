@@ -29,17 +29,12 @@ public class EInfraClient extends BaseLLMClient<EInfraRequest> {
     @Setter
     private String reasoningEffort = null;
 
-    private final Map<String, Integer> models = new HashMap<>();
-
     private final List<EInfraRequest.Message> conversationHistory = new ArrayList<>();
 
     public EInfraClient(String[] apiKey, String model) {
         super(apiKey);
         this.model = model != null ? model : "gpt-oss-120b";
-        this.models.put(this.model, 0);
     }
-
-    // ---- one-shot, no memory (inherited send()) ----
 
     @Override
     protected URI endpoint() {
@@ -70,17 +65,13 @@ public class EInfraClient extends BaseLLMClient<EInfraRequest> {
         return toHttpRequest(body(messages, maxTokens));
     }
 
-    // ---- stateful call: covers both "first" and "subsequent" turns ----
-
     /**
-     * Appends {@code prompt} to the running conversation and sends the WHOLE history so
+     * Appends {@code prompt} to the running conversation and sends the whole history so
      * far - e-infra's LiteLLM proxy keeps no per-key conversation state either, so every
      * call must still carry the full accumulated context (rules/examples from the first
      * turn included). On success the answer is appended too, so the next call continues
      * the same thread; a failed call is rolled back so a retry with the same prompt
      * doesn't duplicate it in history.
-     * There is intentionally no separate "first call" method - an empty history simply
-     * means this call seeds the conversation, a non-empty one means it's a follow-up.
      */
     public String sendWithMemory(String prompt, int maxTokens) {
         if (prompt == null || prompt.isBlank()) {
@@ -151,34 +142,5 @@ public class EInfraClient extends BaseLLMClient<EInfraRequest> {
         }
 
         return content;
-    }
-
-    @Override
-    protected int retryTokenCeiling() {
-        // No documented per-model context/output ceiling split like Groq's; model/info
-        // reports e.g. 131072 context for gpt-oss-120b, so this is a conservative,
-        // output-side cap rather than the true model limit.
-        return 8192 * 2;
-    }
-
-    @Override
-    public void setModel(String model) {
-        this.model = model;
-        if (!models.containsKey(model)) {
-            models.put(model, 0);
-        }
-    }
-
-    // ---- per-model key rotation (same scheme as GroqClient) ----
-
-    @Override
-    protected String getApiKey() {
-        int currentModelIndex = models.get(model) + 1;
-        final String currentApiKey = getApiKeys()[models.get(model)];
-        if (currentModelIndex > maxIndex) {
-            currentModelIndex = 0;
-        }
-        models.put(model, currentModelIndex);
-        return currentApiKey;
     }
 }

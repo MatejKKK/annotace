@@ -27,6 +27,7 @@ import java.util.concurrent.Executors;
 import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextExtractor.*;
 
 /**
+ * Performs lemmatization provided by LLM agent.
  * @see LLMLemmatizerConf
  * @see BaseLemmatizerProcessor
  * @see SupportedLanguagesService

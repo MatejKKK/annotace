@@ -10,12 +10,11 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * TODO
+ * Client for groq.com's LLM API (<a href="https://api.groq.com/openai/v1/chat/completions">endpoint</a>)
+ * @link <a href="https://console.groq.com/docs/api-reference">documentation (API)</a>
  */
 public final class GroqClient extends BaseLLMClient<GroqRequest> {
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -23,21 +22,17 @@ public final class GroqClient extends BaseLLMClient<GroqRequest> {
     /**
      * Supported is "low" | "medium" | "high".
      * Groq's default is "medium", which eats a large chunk of max_tokens on hidden reasoning before the model writes any actual output.
+     * @link <a href="https://console.groq.com/docs/reasoning">documentation (Reasoning)</a>
      */
     @Setter
     private String reasoningEffort = "low";
 
-    private final Map<String, Integer> models = new HashMap<>();
-
-    // Running conversation for sendWithMemory(). Empty => no thread started yet.
-    // send(...) never touches this, so one-shot and memory-based calls on the same
-    // client instance don't interfere with each other.
+    // Running conversation for sendWithMemory().
     private final List<GroqRequest.Message> conversationHistory = new ArrayList<>();
 
     public GroqClient(String[] apiKey, String model) {
         super(apiKey);
         this.model = model != null ? model : "meta-llama/llama-prompt-guard-2-86m";
-        this.models.put(model, 0);
     }
 
     @Override
@@ -56,7 +51,6 @@ public final class GroqClient extends BaseLLMClient<GroqRequest> {
     }
 
     private GroqRequest body(List<GroqRequest.Message> messages, int maxTokens) {
-        if (model.contains("120b")) { System.out.println("tokens: " + maxTokens); }
         return new GroqRequest(model, messages, maxTokens, 0.0, reasoningEffort);
     }
 
@@ -65,9 +59,8 @@ public final class GroqClient extends BaseLLMClient<GroqRequest> {
     }
 
     /**
-     * Appends {@code prompt} to the running conversation and sends the WHOLE history
-     * so far (Groq keeps no state server-side - see console.groq.com/docs/responses-api),
-     * so every call still carries the full accumulated context, incl. the rules/examples
+     * Appends {@code prompt} to the running conversation and sends the whole history
+     * so far, so every call still carries the full accumulated context, incl. the rules/examples
      * from the first turn. On success the answer is appended too, so the next call
      * continues the same thread; a failed call is rolled back so a retry with the same
      * prompt doesn't duplicate it in history.
@@ -119,23 +112,21 @@ public final class GroqClient extends BaseLLMClient<GroqRequest> {
         return !conversationHistory.isEmpty();
     }
 
-    // ---- unchanged ----
-
     @Override
     protected String extractAnswer(String jsonResponse) throws JsonProcessingException {
-        GroqResponse response = objectMapper.readValue(jsonResponse, GroqResponse.class);
-        List<GroqResponse.Choice> choices = response.choices();
+        final GroqResponse response = objectMapper.readValue(jsonResponse, GroqResponse.class);
+        final List<GroqResponse.Choice> choices = response.choices();
 
         if (choices == null || choices.isEmpty()) {
             throw new IllegalStateException("No choices in response");
         }
 
-        GroqResponse.Choice choice = choices.getFirst();
-        String content = choice.message().content();
+        final GroqResponse.Choice choice = choices.getFirst();
+        final String content = choice.message().content();
 
         if (content == null || content.isBlank()) {
-            String finishReason = choice.finish_reason();
-            String message = ("Empty content in response (finish_reason=%s). This usually means the whole "
+            final String finishReason = choice.finish_reason();
+            final String message = ("Empty content in response (finish_reason=%s). This usually means the whole "
                     + "max_tokens budget was spent on hidden reasoning before any answer label was "
                     + "written - raise max_tokens for this prompt and/or lower reasoning_effort.")
                     .formatted(finishReason);
@@ -147,39 +138,5 @@ public final class GroqClient extends BaseLLMClient<GroqRequest> {
         }
 
         return content;
-    }
-
-    @Override
-    protected int retryTokenCeiling() {
-        return getMaxToken();
-    }
-
-    private int getMaxToken() {
-        return switch (this.model) {
-            case "openai/gpt-oss-20b" -> 4096;
-            case "qwen/qwen3.8-27b" -> 2048;
-            case "meta-llama/llama-prompt-guard-2-86m" -> 500;
-            default -> 8192 * 2;
-        };
-    }
-
-    @Override
-    public void setModel(String model) {
-        this.model = model;
-        if (!models.containsKey(model)) {
-            models.put(model, 0);
-        }
-    }
-
-    @Override
-    protected String getApiKey() {
-        Integer currentModelIndex = models.get(model);
-        final String currentApiKey = getApiKeys()[models.get(model)];
-        ++currentModelIndex;
-        if (currentModelIndex > maxIndex) {
-            currentModelIndex = 0;
-        }
-        models.put(model, currentModelIndex);
-        return currentApiKey;
     }
 }

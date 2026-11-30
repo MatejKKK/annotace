@@ -13,6 +13,8 @@ import java.util.List;
 
 /**
  * Client for Anthropic's Claude Messages API (<a href="api.anthropic.com/v1/messages">endpoint</a>).
+ * @link <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">documentation (Stop reasons and fallback)</a>
+ * @link <a href="https://platform.claude.com/docs/en/api/errors">documentation (Errors)</a>
  */
 public final class ClaudeClient extends BaseLLMClient<ClaudeRequest> {
     private static final String ENDPOINT_URL = "https://api.anthropic.com/v1/messages";
@@ -27,8 +29,6 @@ public final class ClaudeClient extends BaseLLMClient<ClaudeRequest> {
         super(apiKey);
         this.model = model != null ? model : "claude-sonnet-5";
     }
-
-    // ---- one-shot, no memory (inherited send()) ----
 
     @Override
     protected URI endpoint() {
@@ -103,12 +103,10 @@ public final class ClaudeClient extends BaseLLMClient<ClaudeRequest> {
         return !conversationHistory.isEmpty();
     }
 
-    // ---- response parsing ----
-
     @Override
     protected String extractAnswer(String jsonResponse) throws JsonProcessingException {
-        ClaudeResponse response = objectMapper.readValue(jsonResponse, ClaudeResponse.class);
-        List<ClaudeResponse.ContentBlock> content = response.content();
+        final ClaudeResponse response = objectMapper.readValue(jsonResponse, ClaudeResponse.class);
+        final List<ClaudeResponse.ContentBlock> content = response.content();
 
         // Pick the first non-empty label block rather than assuming content.getFirst()
         // is label - harmless here since no tools/thinking are configured, but avoids
@@ -124,8 +122,8 @@ public final class ClaudeClient extends BaseLLMClient<ClaudeRequest> {
         }
 
         if (text == null) {
-            String stopReason = response.stop_reason();
-            String message = "Empty content in response (stop_reason=%s).".formatted(stopReason);
+            final String stopReason = response.stop_reason();
+            final String message = "Empty content in response (stop_reason=%s).".formatted(stopReason);
 
             if ("max_tokens".equals(stopReason)) {
                 throw new TruncatedResponseException(message);

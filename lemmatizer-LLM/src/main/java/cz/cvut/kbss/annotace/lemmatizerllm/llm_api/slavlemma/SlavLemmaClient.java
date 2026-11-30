@@ -9,7 +9,7 @@ import java.net.URI;
 import java.time.Duration;
 
 /**
- * Client for amu-cai/slavlemma-large served locally by slavlemma_server.py.
+ * Client for amu-cai/slavlemma-large served locally by slavlemma server.py.
  * The model takes no instructions: the prompt must be ONLY the phrase to lemmatize.
  */
 public final class SlavLemmaClient extends BaseLLMClient<SlavLemmaRequest> {
@@ -39,7 +39,7 @@ public final class SlavLemmaClient extends BaseLLMClient<SlavLemmaRequest> {
 
     @Override
     protected String extractAnswer(String jsonResponse) throws JsonProcessingException {
-        SlavLemmaResponse response = objectMapper.readValue(jsonResponse, SlavLemmaResponse.class);
+        final SlavLemmaResponse response = objectMapper.readValue(jsonResponse, SlavLemmaResponse.class);
 
         if (response.truncated()) {
             throw new TruncatedResponseException("Lemma cut off, raise maxTokens.");

@@ -116,7 +116,6 @@ public class GroqLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
             }
             catch (IllegalStateException e) {
                 e.printStackTrace();
-                System.out.println("prompt IllegalStateException: " + prompt);
                 if (attempt >= MAX_RETRIES) {
                     throw new RuntimeException("Error sending request: " + e.getMessage()
                             + " (gave up after %d retries, last max_tokens=%d)"
@@ -135,7 +134,6 @@ public class GroqLemmatizerProcessor extends BaseRemoteLemmatizerProcessor {
             }
             catch (RuntimeException e) {
                 e.printStackTrace();
-                System.out.println(prompt);
                 if (attempt >= MAX_RETRIES) {
                     throw new RuntimeException("Error sending request: " + e.getMessage()
                             + " (gave up after %d retries, last max_tokens=%d)"
