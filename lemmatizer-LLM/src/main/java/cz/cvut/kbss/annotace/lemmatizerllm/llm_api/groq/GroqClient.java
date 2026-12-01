@@ -13,8 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client for groq.com's LLM API (<a href="https://api.groq.com/openai/v1/chat/completions">endpoint</a>)
- * @link <a href="https://console.groq.com/docs/api-reference">documentation (API)</a>
+ * Client for groq.com's LLM API (<a href="https://api.groq.com/openai/v1/chat/completions">endpoint</a>).
+ * It is not recommended to be used with active VPN.
+ * @link <a href="https://console.groq.com/docs/api-reference">documentation (API Reference)</a>
  */
 public final class GroqClient extends BaseLLMClient<GroqRequest> {
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
