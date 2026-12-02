@@ -1,4 +1,4 @@
-package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts;
+package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.prompts;
 
 import cz.cvut.kbss.annotace.lemmatizerllm.configuration.Api;
 import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
@@ -11,7 +11,7 @@ import java.util.List;
 import static cz.cvut.kbss.annotace.lemmatizerllm.model.Language.*;
 
 /**
- * @see cz.cvut.kbss.annotace.lemmatizerllm.model.Language
+ * @see Language
  */
 @AllArgsConstructor
 public class SupportedLanguagesService {

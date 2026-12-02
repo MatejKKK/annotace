@@ -2,7 +2,7 @@ package cz.cvut.kbss.annotace.lemmatizerllm.llm_api;
 
 import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptService;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.prompts.PromptService;
 
 abstract public class BaseRemoteLemmatizerProcessor extends BaseLemmatizerProcessor {
     public static final int MAX_RETRIES = 6;

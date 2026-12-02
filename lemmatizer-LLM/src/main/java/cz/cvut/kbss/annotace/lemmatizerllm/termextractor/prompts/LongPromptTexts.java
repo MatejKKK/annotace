@@ -1,4 +1,4 @@
-package cz.cvut.kbss.annotace.lemmatizerllm.termextractor.promts;
+package cz.cvut.kbss.annotace.lemmatizerllm.termextractor.prompts;
 
 public final class LongPromptTexts extends AbstractPromptTexts {
     @Override

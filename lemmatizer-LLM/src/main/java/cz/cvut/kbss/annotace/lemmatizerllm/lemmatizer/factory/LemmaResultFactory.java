@@ -16,6 +16,10 @@ public abstract class LemmaResultFactory {
         this.delimiter = "\\".concat(delimiter);
     }
 
+    /**
+     * @param line output from LLM that should represent single {@link SingleLemmaResult}
+     * @return {@link java.util.ArrayList} of {@link SingleLemmaResult} from single line. Often produces one {@link SingleLemmaResult}.
+     */
     public abstract List<SingleLemmaResult> createSingleLemmaResult(String line);
     public abstract void setLanguage(Language language);
     public abstract void setParagraph(String paragraph);
@@ -94,7 +98,6 @@ public abstract class LemmaResultFactory {
             }
 
             if (currentIndex > -1) {
-                //lemma.setLeadingSpaces(getLeadingSpaces(currentIndex, originalParagraph));
                 lemma.setTrailingSpaces(getTrailingSpaces(currentIndex + token.length(), originalParagraph));
 
                 if (lastIndex < currentIndex && lastIndex + lemma.getToken().length() + 1 > currentIndex) {

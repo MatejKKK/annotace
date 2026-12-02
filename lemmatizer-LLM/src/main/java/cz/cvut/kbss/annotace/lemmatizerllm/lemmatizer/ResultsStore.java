@@ -32,6 +32,7 @@ public final class ResultsStore {
     }
 
     /**
+     * Should be called after all {@link cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseLemmatizerProcessor} finish their work.
      * @return result from all processors
      */
     static List<List<SingleLemmaResult>> getStore() {

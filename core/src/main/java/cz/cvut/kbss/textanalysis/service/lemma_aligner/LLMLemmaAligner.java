@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import static java.lang.Character.*;
+
 /**
  * Assigns lemmas from the LLM output to the original label nodes (chunks).
  * <p>
@@ -30,26 +32,27 @@ import java.util.Map;
  * Atoms without an LLM lemma get their original form as the lemma. A chunk with a low {@link Chunk#coverage()}
  * should be lemmatized separately.
  */
-public final class LemmaAligner {
+public final class LLMLemmaAligner {
 
     private static final int MAX_FUZZY_GAP_CELLS = 250_000;
 
-    private LemmaAligner() {}
+    private LLMLemmaAligner() {}
 
     /**
      * @param chunks texts of the label nodes in document order
-     * @param llm    lemmatization output for the whole label (may be null)
+     * @param lemmatizerResult lemmatization output for the whole label
      * @return a list of the same length as {@code chunks}
      */
-    public static List<Chunk> align(final List<String> chunks, final LemmatizerResult llm) {
+    public static List<Chunk> align(List<String> chunks, LemmatizerResult lemmatizerResult) {
         // --- 1) LLM tokens and their atoms
-        final List<SingleLemmaResult> llmTokens = flatten(llm);
+        final List<SingleLemmaResult> llmTokens = flatten(lemmatizerResult);
         final List<String> llmKeys = new ArrayList<>();
         final List<Integer> llmAtomToken = new ArrayList<>();
         final int[] atomsPerToken = new int[llmTokens.size()];
+
         for (int t = 0; t < llmTokens.size(); ++t) {
             final String token = llmTokens.get(t).getToken();
-            for (final int[] r : atoms(token)) {
+            for (int[] r : atoms(token)) {
                 llmKeys.add(normalize(token.substring(r[0], r[1])));
                 llmAtomToken.add(t);
                 ++atomsPerToken[t];
@@ -60,6 +63,7 @@ public final class LemmaAligner {
         final List<String> origKeys = new ArrayList<>();
         final List<List<int[]>> chunkAtoms = new ArrayList<>();
         final int[] firstAtom = new int[chunks.size() + 1];
+
         for (int c = 0; c < chunks.size(); ++c) {
             final String text = chunks.get(c);
             firstAtom[c] = origKeys.size();
@@ -82,6 +86,7 @@ public final class LemmaAligner {
 
         // --- 4) tokens built from the original
         final List<Chunk> result = new ArrayList<>(chunks.size());
+
         for (int c = 0; c < chunks.size(); ++c) {
             final String text = chunks.get(c);
             final List<int[]> at = chunkAtoms.get(c);
@@ -99,7 +104,7 @@ public final class LemmaAligner {
                             && match[g + (e - k) + 1] >= 0
                             && llmAtomToken.get(match[g + (e - k) + 1]) == token
                             && !containsWhitespace(text, at.get(e)[1], at.get(e + 1)[0])) {
-                        e++;
+                        ++e;
                     }
                     if (e - k + 1 != atomsPerToken[token]) {
                         token = -1; // only part of the LLM token matched -> its lemma would not fit
@@ -111,14 +116,14 @@ public final class LemmaAligner {
                     k = e + 1;
                 } else {
                     toks.add(new Tok(at.get(k)[0], at.get(k)[1], null));
-                    k++;
+                    ++k;
                 }
             }
 
             List<SingleLemmaResult> tokens = build(text, toks);
             if (!reconstructs(text, tokens)) { // safety net, should not happen
                 final List<Tok> plain = new ArrayList<>();
-                for (final int[] r : at) {
+                for (int[] r : at) {
                     plain.add(new Tok(r[0], r[1], null));
                 }
                 tokens = build(text, plain);
@@ -134,26 +139,17 @@ public final class LemmaAligner {
 
     // ------------------------------------------------------------------ token building
 
-    private static final class Tok {
+    private record Tok(
+            int start,
+            int end,
+            SingleLemmaResult src
+    ) {}
 
-        final int start;
-
-        final int end;
-
-        final SingleLemmaResult src;
-
-        Tok(int start, int end, SingleLemmaResult src) {
-            this.start = start;
-            this.end = end;
-            this.src = src;
-        }
-    }
-
-    private static List<SingleLemmaResult> build(final String text, final List<Tok> toks) {
+    private static List<SingleLemmaResult> build(String text, List<Tok> toks) {
         final List<SingleLemmaResult> out = new ArrayList<>();
         final StringBuilder leading = new StringBuilder();
         int pos = 0;
-        for (final Tok t : toks) {
+        for (Tok t : toks) {
             appendGap(text, pos, t.start, out, leading);
             out.add(newToken(text.substring(t.start, t.end), t.src));
             pos = t.end;
@@ -166,14 +162,13 @@ public final class LemmaAligner {
     }
 
     /** Whitespace is attached to the previous token (to leading at the chunk start); any other character is a separate token. */
-    private static void appendGap(final String text, final int from, final int to,
-                                  final List<SingleLemmaResult> out, final StringBuilder leading) {
-        int i = from;
-        while (i < to) {
-            final int cp = text.codePointAt(i);
-            final int len = Character.charCount(cp);
+    private static void appendGap(String text, int from, int to,
+                                  List<SingleLemmaResult> out, StringBuilder leading) {
+        while (from < to) {
+            final int cp = text.codePointAt(from);
+            final int len = charCount(cp);
             if (isSpace(cp)) {
-                final String ws = text.substring(i, i + len);
+                final String ws = text.substring(from, from + len);
                 if (out.isEmpty()) {
                     leading.append(ws);
                 } else {
@@ -181,14 +176,14 @@ public final class LemmaAligner {
                     last.setTrailingSpaces(last.getTrailingSpaces() + ws);
                 }
             } else {
-                out.add(newToken(text.substring(i, i + len), null));
+                out.add(newToken(text.substring(from, from + len), null));
             }
-            i += len;
+            from += len;
         }
     }
 
-    private static SingleLemmaResult newToken(final String token, final SingleLemmaResult src) {
-        final SingleLemmaResult r = new SingleLemmaResult();
+    private static SingleLemmaResult newToken(String token, SingleLemmaResult src) {
+        SingleLemmaResult r = new SingleLemmaResult();
         r.setToken(token);
         if (src != null && src.getLemma() != null && !src.getLemma().isEmpty()) {
             r.setLemma(src.getLemma());
@@ -201,7 +196,7 @@ public final class LemmaAligner {
         return r;
     }
 
-    private static boolean reconstructs(final String text, final List<SingleLemmaResult> tokens) {
+    private static boolean reconstructs(String text, List<SingleLemmaResult> tokens) {
         final StringBuilder sb = new StringBuilder();
         for (int i = 0; i < tokens.size(); ++i) {
             final SingleLemmaResult t = tokens.get(i);
@@ -213,16 +208,14 @@ public final class LemmaAligner {
         return sb.toString().equals(text);
     }
 
-    // ------------------------------------------------------------------ atoms
-
-    private static List<SingleLemmaResult> flatten(final LemmatizerResult llm) {
+    private static List<SingleLemmaResult> flatten(LemmatizerResult lemmatizerResult) {
         final List<SingleLemmaResult> out = new ArrayList<>();
-        if (llm != null && llm.getResult() != null) {
-            for (final List<SingleLemmaResult> sentence : llm.getResult()) {
+        if (lemmatizerResult != null && lemmatizerResult.getResult() != null) {
+            for (List<SingleLemmaResult> sentence : lemmatizerResult.getResult()) {
                 if (sentence == null) {
                     continue;
                 }
-                for (final SingleLemmaResult t : sentence) {
+                for (SingleLemmaResult t : sentence) {
                     if (t != null && t.getToken() != null) {
                         out.add(t);
                     }
@@ -233,7 +226,7 @@ public final class LemmaAligner {
     }
 
     /** Runs of letters and digits as [start, end). */
-    private static List<int[]> atoms(final String s) {
+    private static List<int[]> atoms(String s) {
         final List<int[]> out = new ArrayList<>();
         final int n = s.length();
         int i = 0;
@@ -242,40 +235,40 @@ public final class LemmaAligner {
             if (isWordChar(cp)) {
                 final int st = i;
                 while (i < n && isWordChar(cp = s.codePointAt(i))) {
-                    i += Character.charCount(cp);
+                    i += charCount(cp);
                 }
                 out.add(new int[]{st, i});
             } else {
-                i += Character.charCount(cp);
+                i += charCount(cp);
             }
         }
         return out;
     }
 
-    private static boolean isWordChar(final int cp) {
-        return Character.isLetterOrDigit(cp) || Character.getType(cp) == Character.NON_SPACING_MARK;
+    private static boolean isWordChar(int cp) {
+        return isLetterOrDigit(cp) || getType(cp) == NON_SPACING_MARK;
     }
 
-    private static boolean isSpace(final int cp) {
-        return Character.isWhitespace(cp) || Character.isSpaceChar(cp);
+    private static boolean isSpace(int cp) {
+        return isWhitespace(cp) || isSpaceChar(cp);
     }
 
-    private static boolean containsWhitespace(final String s, final int from, final int to) {
-        for (int i = from; i < to; ) {
-            final int cp = s.codePointAt(i);
+    private static boolean containsWhitespace(String s, int from, int to) {
+        while (from < to) {
+            final int cp = s.codePointAt(from);
             if (isSpace(cp)) {
                 return true;
             }
-            i += Character.charCount(cp);
+            from += charCount(cp);
         }
         return false;
     }
 
-    private static String normalize(final String s) {
+    private static String normalize(String s) {
         return s.toLowerCase(Locale.ROOT);
     }
 
-    private static int[] toIds(final List<String> keys, final Map<String, Integer> ids) {
+    private static int[] toIds(List<String> keys, final Map<String, Integer> ids) {
         final int[] out = new int[keys.size()];
         for (int i = 0; i < out.length; ++i) {
             out[i] = ids.computeIfAbsent(keys.get(i), k -> ids.size());
@@ -285,7 +278,7 @@ public final class LemmaAligner {
 
     // ------------------------------------------------------------------ LCS (Hirschberg, linear memory)
 
-    private static void lcs(final int[] a, int aLo, int aHi, final int[] b, int bLo, int bHi, final int[] match) {
+    private static void lcs(int[] a, int aLo, int aHi, int[] b, int bLo, int bHi, int[] match) {
         while (aLo < aHi && bLo < bHi && a[aLo] == b[bLo]) {
             match[aLo++] = bLo++;
         }
@@ -326,15 +319,15 @@ public final class LemmaAligner {
      * Forward: res[j] = LCS(a[aLo..aHi), b[bLo..bLo+j)).
      * Reverse: res[j] = LCS(a[aLo..aHi), the last j elements of b[bLo..bHi)).
      */
-    private static int[] lengths(final int[] a, final int aLo, final int aHi, final int[] b, final int bLo,
-                                 final int bHi, final boolean reverse) {
+    private static int[] lengths(int[] a, int aLo, int aHi, int[] b, int bLo,
+                                 int bHi, boolean reverse) {
         final int m = bHi - bLo;
         int[] prev = new int[m + 1];
         int[] cur = new int[m + 1];
         for (int step = 0; step < aHi - aLo; step++) {
             final int x = reverse ? a[aHi - 1 - step] : a[aLo + step];
             cur[0] = 0;
-            for (int j = 1; j <= m; j++) {
+            for (int j = 1; j <= m; ++j) {
                 final int y = reverse ? b[bHi - j] : b[bLo + j - 1];
                 cur[j] = x == y ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
             }
@@ -347,12 +340,12 @@ public final class LemmaAligner {
 
     // ------------------------------------------------------------------ pairing of similar words
 
-    private static void fuzzyGaps(final List<String> o, final List<String> l, final int[] match) {
+    private static void fuzzyGaps(List<String> o, List<String> l, int[] match) {
         int prevO = -1;
         int prevL = -1;
         for (int i = 0; i <= o.size(); ++i) {
             if (i == o.size() || match[i] >= 0) {
-                final int lEnd = i == o.size() ? l.size() : match[i];
+                int lEnd = i == o.size() ? l.size() : match[i];
                 fuzzyGap(o, prevO + 1, i, l, prevL + 1, lEnd, match);
                 prevO = i;
                 prevL = lEnd;
@@ -360,8 +353,8 @@ public final class LemmaAligner {
         }
     }
 
-    private static void fuzzyGap(final List<String> o, final int oLo, final int oHi, final List<String> l,
-                                 final int lLo, final int lHi, final int[] match) {
+    private static void fuzzyGap(List<String> o, int oLo, int oHi, List<String> l,
+                                 int lLo, int lHi, int[] match) {
         final int g = oHi - oLo;
         final int h = lHi - lLo;
         if (g <= 0 || h <= 0 || (long) g * h > MAX_FUZZY_GAP_CELLS) {
@@ -391,13 +384,10 @@ public final class LemmaAligner {
     }
 
     /** Words with a long enough common beginning and similar length (another case/form of the same word). */
-    private static boolean similar(final String x, final String y) {
+    private static boolean similar(String x, String y) {
         final int min = Math.min(x.length(), y.length());
         final int max = Math.max(x.length(), y.length());
-        if (min < 3 || min * 10 < max * 7) {
-            return false;
-        }
-        if (!Character.isLetter(x.codePointAt(0)) || !Character.isLetter(y.codePointAt(0))) {
+        if (min < 3 || min * 10 < max * 7 || !(isLetter(x.codePointAt(0)) && isLetter(y.codePointAt(0)))) {
             return false;
         }
         int p = 0;

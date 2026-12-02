@@ -15,7 +15,7 @@ import java.util.Set;
 public class AnnotationTermExtractionService {
 
     private final TermExtractorApi termExtractor = new LLMTermExtractor(
-            new LLMTermExtractorTextConf("GROQ", "GROQ_API_KEY,GROQ_API_KEY_2", "^")
+            new LLMTermExtractorTextConf("GROQ", "GROQ_API_KEY,GROQ_API_KEY_2", "^")//TODO
     );
 
     public TermExtractorResult extractTerms(List<Paragraph> paragraphs, Set<Term> terms, String lang) {

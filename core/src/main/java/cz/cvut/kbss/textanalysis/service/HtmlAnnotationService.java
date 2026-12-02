@@ -67,7 +67,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import static cz.cvut.kbss.textanalysis.service.lemma_aligner.LemmaAligner.*;
+import static cz.cvut.kbss.textanalysis.service.lemma_aligner.LLMLemmaAligner.*;
 
 @Service
 @Slf4j

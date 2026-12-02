@@ -2,10 +2,13 @@ package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer;
 
 import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerTextConf;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.PostprocessedLemmaResultFactory;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.PostprocessingLemmaResultFactory;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.SimpleLemmaResultFactory;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.*;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.prompts.PromptService;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.prompts.PromptTexts;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.prompts.PromptTextsWithSummary;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.prompts.SupportedLanguagesService;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseLemmatizerProcessor;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.ProcessorFactory;
 import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
@@ -27,7 +30,7 @@ import java.util.concurrent.Executors;
 import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextExtractor.*;
 
 /**
- * Performs lemmatization provided by LLM agent.
+ * Performs lemmatization provided by LLM agent. Always sets {@link SingleLemmaResult}'s property negated to false.
  * @see LLMLemmatizerConf
  * @see BaseLemmatizerProcessor
  * @see SupportedLanguagesService
@@ -48,7 +51,7 @@ public final class LLMLemmatizer implements LemmatizerApi {
         this.supportedLanguagesService = new SupportedLanguagesService(this.conf.api());
 
         this.lemmaResultFactory = this.conf.usePostProcessing() ?
-                new PostprocessedLemmaResultFactory(this.conf.delimiter(), this.conf.selectOneCharWords(), Language.EN) :
+                new PostprocessingLemmaResultFactory(this.conf.delimiter(), this.conf.selectOneCharWords(), Language.EN) :
                 new SimpleLemmaResultFactory(this.conf.delimiter());
 
         this.processor = ProcessorFactory.generate(this.conf, this.lemmaResultFactory, this.promptService);

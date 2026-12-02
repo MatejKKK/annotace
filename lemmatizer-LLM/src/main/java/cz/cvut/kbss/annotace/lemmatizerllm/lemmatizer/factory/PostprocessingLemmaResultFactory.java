@@ -1,15 +1,18 @@
 package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory;
 
 import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
-import cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextExtractor;
 import cz.cvut.kbss.annotace.lemmatizerllm.text_service.postprocessor.CzechSublemmaProcessor;
 import cz.cvut.kbss.annotace.lemmatizerllm.text_service.postprocessor.SublemmaProcessor;
 import cz.cvut.kbss.textanalysis.lemmatizer.model.SingleLemmaResult;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class PostprocessedLemmaResultFactory extends LemmaResultFactory {
+import static cz.cvut.kbss.annotace.lemmatizerllm.text_service.TextExtractor.*;
+
+@Slf4j
+public class PostprocessingLemmaResultFactory extends LemmaResultFactory {
 
     private final static String[] BRACKETS = {"(", ")", "[", "]", "<", ">", "{", "}", "\"", "\""};
 
@@ -20,7 +23,7 @@ public class PostprocessedLemmaResultFactory extends LemmaResultFactory {
     private SingleLemmaResult lastResult = null;
     private boolean lastIsLinked = false;
 
-    public PostprocessedLemmaResultFactory(String delimiter, boolean selectOneCharWords, Language language) {
+    public PostprocessingLemmaResultFactory(String delimiter, boolean selectOneCharWords, Language language) {
         super(delimiter);
         this.selectOneCharWords = selectOneCharWords;
         setLanguage(language);
@@ -39,7 +42,7 @@ public class PostprocessedLemmaResultFactory extends LemmaResultFactory {
                 if (!space.isBlank()) {
                     List<SingleLemmaResult> addit = findAdditionalResult(space.toCharArray());
                     if (!addit.isEmpty()) {
-                        System.out.println("addit: " + addit);
+                        log.info("additionally founded: {}", addit);
                     }
                     results.addAll(0, addit);
                 }
@@ -60,7 +63,7 @@ public class PostprocessedLemmaResultFactory extends LemmaResultFactory {
         }
 
         final List<SingleLemmaResult> res = sublemmaProcessor.process(results);
-        res.forEach(it -> System.out.print(it.getLemma() + it.getTrailingSpaces()));
+        res.forEach(it -> log.info("{}{}", it.getLemma(), it.getTrailingSpaces()));
         System.out.println();
         return res;
     }
@@ -175,7 +178,7 @@ public class PostprocessedLemmaResultFactory extends LemmaResultFactory {
             }
             else {
                 final String token = sB.toString();
-                if (!(token.isBlank() || token.contains(TextExtractor.PARAGRAPH_MERGE_MARK))) {
+                if (!(token.isBlank() || token.contains(PARAGRAPH_MERGE_MARK))) {
                     if (additionalResult.size() > 2) {
                         return List.of();
                     }
@@ -192,12 +195,9 @@ public class PostprocessedLemmaResultFactory extends LemmaResultFactory {
             }
         }
 
-        if (additionalResult.size() > 2) {
-            return List.of();
-        }
-
+        //adding last token:
         final String token = sB.toString();
-        if (!(token.isBlank() || token.contains(TextExtractor.PARAGRAPH_MERGE_MARK))) {
+        if (!(token.isBlank() || token.contains(PARAGRAPH_MERGE_MARK))) {
             additionalResult.addLast(new SingleLemmaResult(
                     token,
                     token,
@@ -205,6 +205,11 @@ public class PostprocessedLemmaResultFactory extends LemmaResultFactory {
                     false
             ));
         }
+
+        if (additionalResult.size() > 2) {
+            return List.of();
+        }
+
         return additionalResult;
     }
 }

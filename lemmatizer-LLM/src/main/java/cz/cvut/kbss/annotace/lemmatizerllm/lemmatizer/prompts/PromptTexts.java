@@ -1,4 +1,4 @@
-package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts;
+package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.prompts;
 
 public final class PromptTexts implements BasePromptTexts {
     @Override

@@ -9,4 +9,7 @@ import java.util.List;
  *
  * @param coverage 0..1; share of the chunk's words (atoms) for which a lemma was found in the LLM output.
  */
-public record Chunk(List<SingleLemmaResult> tokens, double coverage) { }
+public record Chunk(
+        List<SingleLemmaResult> tokens,
+        double coverage
+) { }

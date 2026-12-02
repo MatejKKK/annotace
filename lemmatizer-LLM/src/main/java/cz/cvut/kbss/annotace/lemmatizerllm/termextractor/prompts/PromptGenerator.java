@@ -1,11 +1,7 @@
-package cz.cvut.kbss.annotace.lemmatizerllm.termextractor.promts;
+package cz.cvut.kbss.annotace.lemmatizerllm.termextractor.prompts;
 
 import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
-import cz.cvut.kbss.textanalysis.termextractor.model.Term;
 import lombok.Setter;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Setter
 public class PromptGenerator {

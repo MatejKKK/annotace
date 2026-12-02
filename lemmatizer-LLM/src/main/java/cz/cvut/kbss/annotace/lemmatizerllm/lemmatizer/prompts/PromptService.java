@@ -1,4 +1,4 @@
-package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts;
+package cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.prompts;
 
 import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
 import lombok.AllArgsConstructor;
@@ -14,21 +14,21 @@ public class PromptService {
 
     private Language language;
 
-    public String prompt(String paragraph) {
+    public String prompt(String processedText) {
         return switch(this.language) {
             case CS -> promptTexts.CZECH();
             case EN -> promptTexts.ENGLISH();
             case DE -> promptTexts.GERMAN();
             case SK -> promptTexts.SLOVAK();
-        } + paragraph;
+        } + processedText;
     }
 
-    public String prompt(String paragraph, String originalParagraph) {
+    public String prompt(String processedText, String originalText) {
         return switch(this.language) {
-            case CS -> promptTexts.CZECH(originalParagraph);
-            case EN -> promptTexts.ENGLISH(originalParagraph);
-            case DE -> promptTexts.GERMAN(originalParagraph);
-            case SK -> promptTexts.SLOVAK(originalParagraph);
-        } + paragraph;
+            case CS -> promptTexts.CZECH(originalText);
+            case EN -> promptTexts.ENGLISH(originalText);
+            case DE -> promptTexts.GERMAN(originalText);
+            case SK -> promptTexts.SLOVAK(originalText);
+        } + processedText;
     }
 }

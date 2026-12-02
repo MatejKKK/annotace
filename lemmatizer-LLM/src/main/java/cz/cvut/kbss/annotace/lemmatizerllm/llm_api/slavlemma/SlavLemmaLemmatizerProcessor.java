@@ -3,7 +3,7 @@ package cz.cvut.kbss.annotace.lemmatizerllm.llm_api.slavlemma;
 import cz.cvut.kbss.annotace.lemmatizerllm.configuration.LLMLemmatizerConf;
 import cz.cvut.kbss.annotace.lemmatizerllm.exception.TruncatedResponseException;
 import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.factory.LemmaResultFactory;
-import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.promts.PromptService;
+import cz.cvut.kbss.annotace.lemmatizerllm.lemmatizer.prompts.PromptService;
 import cz.cvut.kbss.annotace.lemmatizerllm.llm_api.BaseLocalLemmatizerProcessor;
 import cz.cvut.kbss.annotace.lemmatizerllm.model.Language;
 
